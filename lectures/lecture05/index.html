@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+
+<html lang="th">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>บทที่ 5 · การแปลงฮัฟ การดำเนินการเชิงสัณฐาน และการวิเคราะห์ภาพไบนารี</title>
+<meta content="Interactive self-learning module for an image processing course chapter on the Hough transform, mathematical morphology and binary shape analysis. Learners add edge points and watch sinusoids vote in a parameter-space accumulator, erode and dilate a pixel grid, step through two-pass connected-component labeling, measure circularity and solidity, and run a coin-counting pipeline, then check themselves with Bloom-level questions. Thai/English language toggle and five switchable themes (Bauhaus, sci-fi hologram HUD, blueprint, tilt-shift miniature, comic history cartoon); value images run black to white and accumulators use a coolwarm heatmap; Thai-language lesson." name="claude:search"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;family=Jost:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&amp;family=Noto+Sans+Thai:wght@400;500;600;700&amp;family=Noto+Serif+Thai:wght@500;700&amp;family=Rajdhani:wght@500;600;700&amp;family=Share+Tech+Mono&amp;family=Architects+Daughter&amp;family=B612:wght@400;700&amp;family=B612+Mono&amp;family=Overpass:wght@400;600;800&amp;family=Overpass+Mono:wght@400;600&amp;family=IM+Fell+English+SC&amp;family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<meta property="og:title" content="บทที่ 5 · การแปลงฮัฟ การดำเนินการเชิงสัณฐาน และการวิเคราะห์ภาพไบนารี"/>
+<meta property="og:image" content="https://praisan.github.io/image-processing-and-computer-vision/assets/preview/lecture05_main_bauhaus.webp"/>
+<script>/* web layer (build_site.py): the theme and language chosen anywhere on the site apply here */
+try{const q=new URLSearchParams(location.search),s=JSON.parse(localStorage.getItem('ipcv-site')||'{}'),o=JSON.parse(localStorage.getItem('ipcv-l05-v1')||'{}'),
+k=q.get('skin')||s.skin,l=q.get('lang')||s.lang;if(['bauhaus','holo','blueprint','tilt','comic'].includes(k))o.skin=k;if(l==='th'||l==='en')o.lang=l;localStorage.setItem('ipcv-l05-v1',JSON.stringify(o))}catch(e){}</script>
+<style>
+:root{--paper:#F5E8E1;--card:#FBF5F1;--panel:#FFFFFF;--pro:#E9476B;--field:#3552E8;--pivot:#F6B12F;--sec:#94D3BF;--ink:#1F3340;--mute:#4D5E6B;--onfield:#FFFFFF;--onpivot:#1F3340;--ok:#0B7A57;--fh:"Jost","Noto Sans Thai",sans-serif;--fb:"Jost","Noto Sans Thai",sans-serif;--fm:"JetBrains Mono","Noto Sans Thai",monospace;color-scheme:light}
+:root[data-skin=holo]{--paper:#04090F;--card:#07131D;--panel:#050E16;--pro:#FF9F43;--field:#5FD4FF;--pivot:#E8FBFF;--sec:#12506B;--ink:#CDEFFF;--mute:#86AFC4;--onfield:#04090F;--onpivot:#04090F;--ok:#5FD4FF;--fh:"Rajdhani","Noto Sans Thai",sans-serif;--fb:"Rajdhani","Noto Sans Thai",sans-serif;--fm:"Share Tech Mono","Noto Sans Thai",monospace;color-scheme:dark}
+:root[data-skin=blueprint]{--paper:#1E4387;--card:#234C96;--panel:#1A3C78;--pro:#FF6B5E;--field:#E7F0F9;--pivot:#8FD3FF;--sec:#4C79C2;--ink:#E7F0F9;--mute:#B4CBEA;--onfield:#1E4387;--onpivot:#12295A;--ok:#BFF0C8;--fh:"Architects Daughter","Noto Sans Thai",sans-serif;--fb:"B612","Noto Sans Thai",sans-serif;--fm:"B612 Mono","Noto Sans Thai",monospace;color-scheme:dark}
+:root[data-skin=tilt]{--paper:#FBF6EC;--card:#FFFFFF;--panel:#FFFFFF;--pro:#D9542C;--field:#1F5FBF;--pivot:#F2B705;--sec:#3CC6C0;--ink:#263238;--mute:#55656E;--onfield:#FFFFFF;--onpivot:#263238;--ok:#1B7F4A;--fh:"Overpass","Noto Sans Thai",sans-serif;--fb:"Overpass","Noto Sans Thai",sans-serif;--fm:"Overpass Mono","Noto Sans Thai",monospace;color-scheme:light}
+:root[data-skin=comic]{--paper:#F1E8D2;--card:#F5E9C4;--panel:#FBF5E6;--pro:#C8463A;--field:#3F69B5;--pivot:#D9B158;--sec:#A6CCD3;--ink:#2B2219;--mute:#6B5B4A;--onfield:#FBF5E6;--onpivot:#2B2219;--ok:#3E7A3A;--fh:"IM Fell English SC","Noto Serif Thai",serif;--fb:"Old Standard TT","Noto Sans Thai",serif;--fm:"JetBrains Mono","Noto Sans Thai",monospace;color-scheme:light}
+:root{--line:color-mix(in srgb,var(--ink) 18%,transparent)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.75 var(--fb);overflow-x:clip}
+a{color:var(--field)}
+h1,h2,h3{font-family:var(--fh);color:var(--ink);font-weight:700;line-height:1.3;margin:0 0 .4em}
+h1{font-size:clamp(34px,4.6vw,54px);line-height:1.22}
+h2{font-size:clamp(28px,3.2vw,40px)}
+h3{font-size:22px;color:var(--field);margin-top:1.6em;font-weight:600}
+
+p{margin:.5em 0 .9em;max-width:72ch}
+em{font-style:italic;color:var(--field)}
+code,.mono{font-family:var(--fm);font-size:.86em}
+code{color:var(--ink);background:color-mix(in srgb,var(--field) 10%,transparent);padding:0 4px;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(6px);border-bottom:2px solid var(--ink)}
+header.top .wrap{display:flex;align-items:center;gap:14px;min-height:56px}
+.mark{font-family:var(--fh);font-weight:800;color:var(--onfield);background:var(--field);padding:2px 12px;white-space:nowrap}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+nav.scroll a{flex:none;text-decoration:none;color:var(--mute);font-size:15px;padding:8px 12px}
+nav.scroll a:hover{color:var(--ink);background:color-mix(in srgb,var(--sec) 45%,transparent)}
+nav.scroll a.cur{color:var(--onpivot);background:var(--pivot);font-weight:600}
+.lang{min-height:40px;padding:0 12px;font-weight:700;letter-spacing:.03em}
+.skin{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);white-space:nowrap}
+.skin select{min-height:40px;font:14px var(--fb)}
+.meter{display:flex;align-items:center;gap:8px;font-family:var(--fh);font-weight:700;font-size:15px;color:var(--pro);white-space:nowrap}
+.meter i{display:block;width:80px;height:8px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--pro);transition:width .4s}
+@media(max-width:900px){.meter i{display:none}}
+@media(max-width:600px){.skin span{display:none}}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:center;padding:44px 0 40px;min-height:min(78vh,720px)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}}
+.course{font-size:15px;color:var(--mute);margin-bottom:12px}
+.lede{font-size:18px}
+.parts{display:grid;gap:10px;margin-top:24px}
+.parts a{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;text-decoration:none;padding:8px 12px;background:var(--card);border-left:6px solid var(--sec)}
+.parts a:hover{border-color:var(--pivot)}
+.parts .n{font-family:var(--fh);font-weight:800;font-size:40px;line-height:1;color:var(--pro);white-space:nowrap}
+.parts .t{color:var(--ink);font-weight:600}
+.parts .s{display:block;color:var(--mute);font-size:15px}
+.art{position:relative;padding:26px 26px 0 0}
+.art::before{content:"";position:absolute;right:0;top:0;width:64%;height:72%;background:var(--field)}
+.art::after{content:"";position:absolute;left:-16px;top:8px;width:40px;height:40px;border-radius:50%;background:var(--pro)}
+.art .sq{position:absolute;right:-14px;bottom:30px;width:44px;height:44px;background:var(--pivot)}
+:root:not([data-skin=bauhaus]) .art::before,:root:not([data-skin=bauhaus]) .art::after,:root:not([data-skin=bauhaus]) .art .sq{display:none}
+:root:not([data-skin=bauhaus]) .art{padding:0}
+.art canvas,.art p{position:relative}
+canvas{display:block;width:100%;background:var(--card);border:1.5px solid var(--ink);touch-action:manipulation}
+
+.heroCv{aspect-ratio:4/3}
+section.part{padding:56px 0 32px;border-top:2px solid var(--ink)}
+.tag{display:inline-block;font-size:15px;font-weight:600;color:var(--onpivot);background:var(--pivot);padding:2px 14px;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.lab{background:var(--card);border-left:8px solid var(--field);padding:20px;margin:24px 0}
+.lab>h3:first-child{margin-top:0}
+.labgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px}
+.labgrid.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:820px){.labgrid,.labgrid.eq{grid-template-columns:minmax(0,1fr)}}
+.cap{font-size:14px;color:var(--mute);margin:6px 0 0}
+.cn{font-weight:600;color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0}
+.ctl label{font-size:15px;display:flex;align-items:center;gap:8px}
+button,.btn{font:500 15px var(--fb);color:var(--ink);background:var(--card);border:2px solid var(--ink);min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--sec) 60%,var(--card))}
+button.on{background:var(--field);border-color:var(--field);color:var(--onfield)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--pivot);outline-offset:2px}
+select,input[type=text]{font:16px var(--fm);color:var(--ink);background:var(--panel);border:2px solid var(--ink);min-height:44px;padding:0 10px}
+input[type=range]{accent-color:var(--field);width:150px;min-height:44px}
+.ro{font-family:var(--fm);font-size:14.5px;color:var(--ink);background:var(--panel);border-left:6px solid var(--pro);padding:8px 12px;margin:10px 0;white-space:pre-wrap;line-height:1.65}
+.ro.g{border-color:var(--sec)}
+.formula{display:inline-block;font-family:var(--fh);font-style:italic;font-weight:500;font-size:26px;color:var(--onpivot);background:var(--pivot);padding:4px 18px;margin:12px 0}
+.note{border-left:6px solid var(--sec);padding:8px 14px;margin:16px 0;background:color-mix(in srgb,var(--sec) 28%,transparent)}
+.note.warn{border-color:var(--pro);background:color-mix(in srgb,var(--pro) 10%,transparent)}
+.note b{color:var(--ink)}
+.note.warn b{color:var(--pro)}
+table{border-collapse:collapse;font-family:var(--fm);font-size:15px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:center}
+th{font-weight:600;background:color-mix(in srgb,var(--sec) 30%,transparent)}
+td.hi{outline:3px solid var(--pro);outline-offset:-3px;font-weight:700}
+td.hid{color:transparent}
+.scroll{overflow-x:auto}
+pre{position:relative;background:var(--panel);border-left:6px solid var(--ink);padding:14px 16px;font:14px/1.6 var(--fm);color:var(--ink);overflow-x:auto}
+pre .cm{color:var(--mute)}
+pre button.copy{position:absolute;top:6px;right:6px;min-height:36px;font-size:13px}
+details{background:var(--panel);border:1px solid var(--line);margin:8px 0}
+summary{cursor:pointer;padding:10px 14px;min-height:44px;font-weight:500}
+details>div{padding:0 14px 12px}
+details .ans{color:var(--field);font-weight:500}
+.bloom{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.bloom h4{margin:6px 0;font-size:17px;color:var(--pro);font-weight:700}
+.qin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.qin input{width:150px}
+.fb{font-family:var(--fm);font-size:14px;font-weight:600}
+.fb.ok{color:var(--ok)} .fb.no{color:var(--pro)}
+.row10{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.row10 button,.row10 span{width:44px;height:44px;padding:0;display:grid;place-items:center;font-family:var(--fm);background:#000;color:#fff;border:2px solid #555}
+.row10 button.one,.row10 span.one{background:#F2F2F2;color:#000;border-color:#999}
+.row10 button.bad{border-color:var(--pro);box-shadow:0 0 0 3px var(--pro)}
+.bars{display:grid;gap:5px;font-family:var(--fm);font-size:13px}
+.bars div{display:grid;grid-template-columns:64px minmax(0,1fr) 56px;gap:8px;align-items:center}
+.bars i{display:block;height:14px;background:var(--field)}
+.bars .cur i{background:var(--pro)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
+.pipe span{background:var(--card);border:2px solid var(--ink);padding:6px 10px;font-weight:500}
+.pipe s{text-decoration:none;color:var(--pro);font-weight:700}
+.pipe small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.verdict{font-family:var(--fh);font-weight:700;font-size:22px;color:var(--pro)}
+.done{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:15px;font-weight:500}
+.done input{width:22px;height:22px;accent-color:var(--pro)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 24px;font-size:15px}
+.gloss div{padding:6px 0;border-bottom:1px dotted var(--line)}
+.gloss b{font-weight:600}
+.cbar{display:flex;align-items:center;gap:8px;font:13px var(--fm);color:var(--mute);margin-top:4px}
+.cbar i{flex:1;max-width:220px;height:10px;background:linear-gradient(90deg,#3B4CC0,#628AEA,#8DB0FE,#B9D0F9,#DDDCDC,#F5C4AC,#F4987A,#DD5F4B,#B40426)}
+footer{border-top:2px solid var(--ink);padding:28px 0 60px;color:var(--mute);font-size:14px}
+ul.k{padding-left:1.2em} ul.k li{margin:4px 0}
+@media(max-width:600px){body{font-size:16px}.formula{font-size:21px}table{font-size:13px}th,td{padding:4px 6px}.art{padding:16px 16px 0 0}}
+
+/* ---- Sci-fi Hologram HUD ---- */
+[data-skin=holo] body{background:radial-gradient(ellipse 90% 60% at 50% 0,#0D2638 0,rgba(4,9,15,0) 70%),radial-gradient(rgba(95,212,255,.10) 1px,transparent 1.2px) 0 0/22px 22px,#04090F;font-weight:500}
+[data-skin=holo] h1,[data-skin=holo] h2,[data-skin=holo] h3,[data-skin=holo] .tag,[data-skin=holo] .mark{text-transform:uppercase;letter-spacing:.05em}
+[data-skin=holo] h1,[data-skin=holo] h2{text-shadow:0 0 16px rgba(95,212,255,.45)}
+[data-skin=holo] .lab,[data-skin=holo] .ro,[data-skin=holo] pre,[data-skin=holo] details,[data-skin=holo] .note{border:1px solid rgba(95,212,255,.35);background-image:linear-gradient(var(--field),var(--field)),linear-gradient(var(--field),var(--field)),linear-gradient(var(--field),var(--field)),linear-gradient(var(--field),var(--field));background-size:14px 2px,2px 14px,14px 2px,2px 14px;background-position:0 0,0 0,100% 100%,100% 100%;background-repeat:no-repeat}
+[data-skin=holo] .lab{background-color:rgba(7,19,29,.85)}
+[data-skin=holo] .ro,[data-skin=holo] pre,[data-skin=holo] details{background-color:var(--panel)}
+[data-skin=holo] .note{background-color:rgba(18,80,107,.25)}
+[data-skin=holo] .note.warn{border-color:rgba(255,159,67,.5)}
+[data-skin=holo] button,[data-skin=holo] select,[data-skin=holo] input[type=text]{border-width:1px;border-color:rgba(95,212,255,.6);color:var(--field)}
+[data-skin=holo] canvas{border:1px solid rgba(95,212,255,.45);box-shadow:0 0 24px rgba(95,212,255,.12)}
+[data-skin=holo] header.top,[data-skin=holo] section.part,[data-skin=holo] footer{border-color:rgba(95,212,255,.4)}
+[data-skin=holo] .formula{background:transparent;color:var(--field);border:1px solid rgba(95,212,255,.5)}
+/* ---- Blueprint ---- */
+[data-skin=blueprint] body{background:linear-gradient(rgba(231,240,249,.07) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(231,240,249,.07) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(ellipse at 30% 20%,#2A58A6,#18336B 75%)}
+[data-skin=blueprint] h1,[data-skin=blueprint] h2,[data-skin=blueprint] h3{font-weight:400;letter-spacing:.02em}
+[data-skin=blueprint] .lab{border:3px double rgba(231,240,249,.7);background:rgba(26,60,120,.75)}
+[data-skin=blueprint] .tag{background:transparent;color:var(--ink);border:3px double var(--ink)}
+[data-skin=blueprint] .formula{background:transparent;color:var(--ink);border:3px double var(--ink)}
+[data-skin=blueprint] .note{background:rgba(231,240,249,.06);border-left:3px double var(--ink)}
+[data-skin=blueprint] .note.warn{border-left-color:var(--pro)}
+[data-skin=blueprint] button,[data-skin=blueprint] select,[data-skin=blueprint] input[type=text]{border-width:1.5px;border-color:var(--ink);background:transparent}
+[data-skin=blueprint] button.on{background:var(--ink);color:var(--onfield)}
+[data-skin=blueprint] canvas{border:1.5px solid var(--ink)}
+[data-skin=blueprint] nav.scroll a.cur{background:transparent;color:var(--ink);box-shadow:inset 0 -3px 0 var(--pivot)}
+/* ---- Tilt-Shift Miniature ---- */
+[data-skin=tilt] body{background:linear-gradient(180deg,#DCEFF7 0,#FBF6EC 420px)}
+[data-skin=tilt] h1,[data-skin=tilt] h2{font-weight:800}
+[data-skin=tilt] .lab{border:none;border-radius:16px;box-shadow:0 10px 30px rgba(31,95,191,.12),0 2px 0 rgba(38,50,56,.08)}
+[data-skin=tilt] .tag{border-radius:6px;background:#1E7B4A;color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px #1E7B4A;font-weight:800}
+[data-skin=tilt] .formula{border-radius:8px}
+[data-skin=tilt] button,[data-skin=tilt] select,[data-skin=tilt] input[type=text]{border-radius:999px;border-width:2px}
+[data-skin=tilt] button.on{box-shadow:0 4px 12px rgba(31,95,191,.35)}
+[data-skin=tilt] canvas{border-radius:12px;border:none;box-shadow:0 6px 18px rgba(38,50,56,.18)}
+[data-skin=tilt] .heroCv{filter:saturate(1.15)}
+[data-skin=tilt] .ro,[data-skin=tilt] pre,[data-skin=tilt] details,[data-skin=tilt] .note,[data-skin=tilt] .parts a{border-radius:10px}
+[data-skin=tilt] .mark{border-radius:6px}
+/* ---- Comic History Cartoon ---- */
+[data-skin=comic] body{background:repeating-linear-gradient(0deg,rgba(43,34,25,.025) 0 1px,transparent 1px 3px),#F1E8D2}
+[data-skin=comic] h1,[data-skin=comic] h2{letter-spacing:.03em}
+[data-skin=comic] .lab{border:3px solid var(--ink);background:var(--card);box-shadow:6px 6px 0 rgba(43,34,25,.28)}
+[data-skin=comic] canvas{border:2.5px solid var(--ink);box-shadow:4px 4px 0 rgba(43,34,25,.22)}
+[data-skin=comic] .tag{background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 rgba(43,34,25,.3);font-family:var(--fh)}
+[data-skin=comic] button,[data-skin=comic] select{border-width:2.5px;box-shadow:2px 2px 0 var(--ink)}
+[data-skin=comic] button.on{background:var(--pro);border-color:var(--ink);color:#FBF5E6}
+[data-skin=comic] .note{border:2px solid var(--ink);border-left-width:6px;background:var(--panel);box-shadow:3px 3px 0 rgba(43,34,25,.2)}
+[data-skin=comic] .formula{border:2px solid var(--ink);box-shadow:3px 3px 0 rgba(43,34,25,.3)}
+[data-skin=comic] .ro,[data-skin=comic] pre{border:2px solid var(--ink);border-left-width:6px}
+</style>
+<script>try{const o=JSON.parse(localStorage.getItem('ipcv-l05-v1')||'{}'),k=o.skin;document.documentElement.dataset.skin=['bauhaus','holo','blueprint','tilt','comic'].includes(k)?k:'bauhaus';if(o.lang==='en')document.documentElement.lang='en'}catch(e){document.documentElement.dataset.skin='bauhaus'}</script>
+<style>/* web layer (build_site.py): link back to the index, section links on a phone */
+.home{flex:none;display:grid;place-items:center;width:40px;height:40px;font-size:20px;line-height:1;text-decoration:none;color:var(--ink);border:2px solid var(--ink)}
+.home:hover{background:color-mix(in srgb,var(--sec) 60%,var(--card))}
+.homeline{padding-top:18px;font-size:15px}
+.homeline a{display:inline-block;padding:6px 0}
+.homeline+.hero{padding-top:20px}
+[data-skin=tilt] .home{border-radius:999px}
+[data-skin=holo] .home{border:1px solid rgba(95,212,255,.6);color:var(--field)}
+header.top .skin span{display:none}
+header.top .wrap{gap:10px}
+header.top nav.scroll a{padding:8px}
+header.top .skin select{width:130px}
+header.top .meter i{width:56px}
+@media(max-width:1200px){
+ header.top .wrap{flex-wrap:wrap;gap:6px 10px;padding-top:6px}
+ header.top nav.scroll{order:9;flex:0 0 100%}
+ header.top nav.scroll a{padding:9px 12px}
+ header.top .lang{margin-left:auto}
+ html{scroll-padding-top:116px}
+}
+@media(max-width:600px){header.top .skin select{width:118px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<span class="mark">L05</span>
+<nav class="scroll" id="nav">
+<a data-t="t1" href="#intro">บทนำ</a><a data-t="t2" href="#hough">ส่วนที่ 1 · ฮัฟ</a><a data-t="t3" href="#morph">ส่วนที่ 2 · สัณฐาน</a><a data-t="t4" href="#cc">ส่วนที่ 3 · องค์ประกอบ</a><a data-t="t5" href="#pipeline">ไปป์ไลน์</a><a data-t="t6" href="#quiz">แบบทดสอบ</a><a data-t="t7" href="#summary">สรุป</a>
+</nav>
+<button id="langBtn" class="lang" type="button">EN</button><label class="skin"><span data-t="t8">ธีม</span><select aria-label="เลือกธีม" data-ta="a166" id="skin"><option value="bauhaus">Bauhaus</option><option value="holo">Sci-fi Hologram HUD</option><option value="blueprint">Blueprint</option><option value="tilt">Tilt-Shift Miniature</option><option value="comic">Comic History Cartoon</option></select></label>
+<span class="meter" title="ความคืบหน้าของบทเรียน"><i><b id="mbar"></b></i><span id="mtxt">0%</span></span>
+</div></header>
+<main class="wrap">
+<div class="hero" id="top">
+<div data-t="t9">
+<div class="course">การประมวลผลภาพและคอมพิวเตอร์วิทัศน์ (Image Processing and Computer Vision) · บทเรียนด้วยตนเอง บทที่ 5</div>
+<h1>จากพิกเซลขอบและ<span style="white-space:nowrap">มาสก์</span> สู่เส้นตรงและวัตถุที่นับได้</h1>
+<p class="lede">การแปลงฮัฟ การดำเนินการเชิงสัณฐาน และการวิเคราะห์ภาพไบนารี — ทุกภาพและทุกตัวเลขในบทเรียนนี้คำนวณแบบเรียลไทม์ ลองปรับค่าแล้วสังเกตผลได้ทันที</p>
+<div class="parts">
+<a href="#hough"><span aria-label="ส่วนที่ 1" class="n" data-ta="a167">1</span><span><span class="t">การแปลงฮัฟ (Hough Transform)</span><span class="s">จุดขอบลงคะแนนเลือกเส้นตรงและวงกลมในตัวสะสม</span></span></a>
+<a href="#morph"><span aria-label="ส่วนที่ 2" class="n" data-ta="a168">2</span><span><span class="t">การดำเนินการเชิงสัณฐาน (Morphology)</span><span class="s">กร่อน พองตัว เปิด ปิด Top-Hat และการกระจายขนาด</span></span></a>
+<a href="#cc"><span aria-label="ส่วนที่ 3" class="n" data-ta="a169">3</span><span><span class="t">องค์ประกอบเชื่อมต่อและเส้นขอบเขต</span><span class="s">ติดป้ายกำกับ นับ และวัดรูปร่างเพื่อตัดสินใจ</span></span></a>
+</div>
+</div>
+<div>
+<div class="art"><span class="sq"></span><canvas aria-label="เส้นโค้งไซน์ของจุดขอบสี่จุดในปริภูมิ (θ, d) ตัดกันที่ θ = 45°" class="heroCv" data-ta="a170" id="heroCv"></canvas></div>
+<p class="cap" data-t="t10">จุดขอบ (1, 3) (2, 2) (3, 1) อยู่บนเส้น x + y = 4 และให้เส้นโค้งไซน์ตัดกันที่ θ = 45°, d ≈ 2.83 ส่วนจุด (4, 4) อยู่นอกเส้น</p>
+</div>
+</div>
+<section class="part" id="intro">
+<span class="tag" data-t="t11">บทนำ</span>
+<h2 data-t="t12">เหตุใดแผนที่ขอบและมาสก์จึงยังไม่พอ</h2>
+<div class="cols" data-t="t13">
+<div>
+<p>บทที่ 4 ให้แผนที่ขอบจาก Canny และบทที่ 3 ให้ภาพไบนารีจากค่าขีดแบ่ง ผลลัพธ์ทั้งสองยังเป็นการตัดสินใจทีละพิกเซล ยังไม่ทราบว่ามีเส้นตรงกี่เส้น มาสก์ยังมีจุดรบกวนและรู และยังไม่ได้แยกวัตถุแต่ละชิ้น</p>
+<p>บทนี้ใช้เครื่องมือสามกลุ่มเพื่อเปลี่ยนพิกเซลเป็นเรขาคณิตและวัตถุที่วัดได้: <b>การลงคะแนน</b> (การแปลงฮัฟ) <b>ค่าต่ำสุด-สูงสุดในบริเวณใกล้เคียง</b> (การดำเนินการเชิงสัณฐาน) และ <b>การเชื่อมต่อของพิกเซล</b> (องค์ประกอบเชื่อมต่อ)</p>
+<div class="note"><b>แนวคิดหลัก</b> บทที่ 4 ตอบว่าขอบอยู่ที่ใด บทนี้ตอบว่ามีวัตถุใด กี่ชิ้น และมีรูปร่างอย่างไร</div>
+</div>
+<div>
+<h3 style="margin-top:0">ผลลัพธ์การเรียนรู้ (CLO 1 · 4)</h3>
+<ul class="k">
+<li><b>การหาเส้นตรงและวงกลม</b> — อธิบายการลงคะแนนในปริภูมิพารามิเตอร์ คำนวณ <i>d = x cos θ + y sin θ</i> และใช้การแปลงฮัฟได้</li>
+<li><b>การทำความสะอาดภาพไบนารี</b> — เลือกการดำเนินการเชิงสัณฐานและส่วนประกอบโครงสร้าง (Structuring Element) ที่เหมาะสม</li>
+<li><b>แสงไม่สม่ำเสมอและการกระจายขนาด</b> — ประยุกต์ใช้ Top-Hat/Black-Hat และการวัดการกระจายขนาด (Granulometry)</li>
+<li><b>การนับและวัดวัตถุ</b> — ใช้องค์ประกอบเชื่อมต่อ เส้นขอบเขต และตัวบรรยายรูปร่าง</li>
+<li><b>การออกแบบไปป์ไลน์แบบคลาสสิก</b> — จากค่าขีดแบ่งจนถึงการตัดสินใจ และวิเคราะห์จุดที่ล้มเหลว</li>
+</ul>
+</div>
+</div>
+<h3 data-t="t14">ขอบเขตการทำงานของตัวดำเนินการ</h3>
+<div class="bars" id="scopeBars"></div>
+<label class="done"><input data-done="intro" type="checkbox"/><span data-t="t15"> ศึกษาบทนำแล้ว</span></label>
+</section>
+<!-- ===================== PART 1 ===================== -->
+<section class="part" id="hough">
+<span class="tag" data-t="t16">ส่วนที่ 1 · ≈ 30 นาที</span>
+<h2 data-t="t17">การแปลงฮัฟ: ให้จุดขอบลงคะแนนเลือกเส้นตรง</h2>
+<div class="cols" data-t="t18">
+<div>
+<p>หลังขั้นตอน Canny ภาพมีพิกเซลขอบนับพันจุด การฟิตเส้นตรงแบบเดิมล้มเหลวเมื่อมีหลายเส้นและมีค่าผิดปกติ (Outliers) การแปลงฮัฟจึงใช้แนวคิดตรงข้าม: <b>พิกเซลขอบแต่ละจุดลงคะแนนให้ทุกเส้นที่อาจผ่านจุดนั้น</b> เส้นตรงที่มีอยู่จริงจะได้รับคะแนนจำนวนมากในตัวสะสม (Accumulator)</p>
+<div class="formula">d = x cos θ + y sin θ</div>
+<p>เหตุใดจึงใช้พิกัดเชิงขั้วแทน <i>y = mx + b</i>: เส้นแนวตั้งต้องใช้ m = ∞ ขณะที่ (θ, d) มีขอบเขตจำกัด คือ θ ∈ [0°, 180°) และ |d| ไม่เกินความยาวเส้นทแยงมุมของภาพ</p>
+</div>
+<div>
+<p>จุดหนึ่งจุด (x, y) ให้ <i>d(θ) = √(x² + y²) · cos(θ − φ)</i> เมื่อ φ = atan2(y, x) จึงเป็น <b>เส้นโค้งไซน์หนึ่งเส้น</b> ในปริภูมิ (θ, d) ซึ่งแทนทุกเส้นตรงที่ผ่านจุดนั้น</p>
+<p>จุดที่อยู่บนเส้นตรงเดียวกันให้เส้นโค้งที่ตัดกันที่ตำแหน่งเดียว ช่องของตัวสะสมที่มีเส้นโค้งผ่านมากที่สุดจึงคือเส้นตรงในภาพ จุดที่ไม่อยู่บนเส้นกระจายคะแนนไปช่องอื่น วิธีนี้จึงทนต่อค่าผิดปกติและเส้นที่ขาดเป็นช่วง</p>
+<div class="note warn"><b>⚠️ ข้อควรระวัง</b> ภาพใน OpenCV มีแกน y ชี้ลง สมการเดิมยังใช้ได้ทุกประการ แต่ทิศการวัดมุม θ บนภาพจะหมุนตามเข็มนาฬิกาเมื่อเทียบกับกราฟคณิตศาสตร์ทั่วไป</div>
+</div>
+</div>
+<div class="lab" id="houghLab">
+<h3 data-t="t19">ห้องทดลอง 1.1 · การลงคะแนนในปริภูมิ (θ, d)</h3>
+<p class="cap" data-t="t20">คลิกบนปริภูมิภาพเพื่อเพิ่มจุดขอบ (คลิกที่จุดเดิมเพื่อลบ) · เลื่อนเมาส์หรือแตะบนปริภูมิพารามิเตอร์เพื่ออ่านค่าช่องของตัวสะสมและดูเส้นตรงที่ช่องนั้นแทน · ระบบพิกัดแบบภาพ (แกน y ชี้ลง) ช่วง 0–10</p>
+<div class="ctl">
+<span data-t="t21">ชุดข้อมูล:</span>
+<button data-hp="ex" data-t="t22">ตัวอย่างสไลด์ (4 จุด)</button>
+<button data-hp="noise" data-t="t23">เส้นตรง + จุดรบกวน</button>
+<button data-hp="two" data-t="t24">สองเส้น</button>
+<button data-hp="gap" data-t="t25">เส้นขาดเป็นช่วง</button>
+<button data-hp="clear" data-t="t26">ล้าง</button>
+</div>
+<div class="labgrid">
+<div><canvas id="hA" style="aspect-ratio:1"></canvas><p class="cap" data-t="t27">ปริภูมิภาพ (x, y) · เส้น<span class="cn" data-k="pro">สีชมพูแดง</span> = เส้นที่ตรวจพบ</p></div>
+<div><canvas id="hB" style="aspect-ratio:3/2"></canvas><p class="cap" data-t="t28">ปริภูมิพารามิเตอร์ (θ, d) · สีของช่อง = จำนวนคะแนนตามแผนที่สี coolwarm · วงกลมขาว = ยอดที่ตรวจพบ</p><div class="cbar" data-t="t29">0<i></i>คะแนนสูงสุด</div></div>
+</div>
+<div class="ctl">
+<label><span data-t="t30">ความละเอียด θ </span><select id="hTh"><option>1</option><option>2</option><option selected="">5</option><option>15</option><option>45</option></select>°</label>
+<label><span data-t="t31">ความกว้างช่อง d </span><select id="hDb"><option>0.25</option><option selected="">0.5</option><option>1</option><option>2</option></select></label>
+<label><span data-t="t32">ค่าขีดแบ่งคะแนนโหวต </span><input id="hThr" max="12" min="2" type="range" value="3"/><span class="mono" id="hThrV">3</span></label>
+</div>
+<div class="ro" id="hRo"></div>
+<div class="note" data-t="t33"><b>🔮 ลองทายก่อนปรับค่า</b> ใช้ชุด "เส้นตรง + จุดรบกวน" แล้วเปลี่ยนความละเอียด θ จาก 5° เป็น 1° และความกว้างช่อง d เป็น 0.25 — คะแนนสูงสุดจะเพิ่มขึ้นหรือลดลง เพราะเหตุใด</div>
+</div>
+<div class="lab">
+<h3 data-t="t34">ตัวอย่างคำนวณ 1.2 · ตัวสะสมจากจุดขอบ 4 จุด และ θ 4 ค่า</h3>
+<p data-t="t35">จุดขอบ (1, 3) (2, 2) (3, 1) อยู่บนเส้น x + y = 4 ส่วน (4, 4) อยู่นอกเส้น คำนวณ d ที่ θ = 0°, 45°, 90°, 135° แล้วปัดเป็นจำนวนเต็มเพื่อเลือกช่องของตัวสะสม</p>
+<div class="note"><b data-t="t36">🔮 ลองทายก่อนดูเฉลย</b><span data-t="t37"> ช่อง (θ, d) ใดจะได้คะแนนสูงสุด
+      </span><div class="ctl" id="wPred"><button data-a="0">(0°, 1)</button><button data-a="1">(45°, 3)</button><button data-a="2">(90°, 2)</button><button data-a="3">(135°, 0)</button><span class="fb" id="wPredFb"></span></div>
+</div>
+<div class="labgrid eq">
+<div class="scroll"><table id="wT1"></table></div>
+<div class="scroll"><table id="wT2"></table></div>
+</div>
+<div class="ctl"><button id="wNext"><span data-t="t38">เพิ่มจุดถัดไป</span></button><button id="wAll"><span data-t="t39">แสดงทั้งหมด</span></button><button id="wReset"><span data-t="t40">เริ่มใหม่</span></button><span class="mono" id="wInfo"></span></div>
+</div>
+<div class="lab" id="circLab">
+<h3 data-t="t41">ห้องทดลอง 1.3 · การแปลงฮัฟสำหรับวงกลม (a, b, r)</h3>
+<p data-t="t42">วงกลม (x − a)² + (y − b)² = r² มีพารามิเตอร์สามค่า ตัวสะสมจึงเป็น 3 มิติ เมื่อกำหนดรัศมี r ไว้หนึ่งค่า จุดขอบแต่ละจุดลงคะแนนเป็นวงกลมรัศมี r รอบตัวเองในปริภูมิ (a, b) และวงกลมเหล่านั้นตัดกันที่จุดศูนย์กลางจริง วิธี <code>HOUGH_GRADIENT</code> ลงคะแนนเฉพาะตามแนวทิศเกรเดียนต์ของจุดขอบ จึงลดภาระการคำนวณลงได้มาก</p>
+<div class="labgrid eq">
+<div><canvas id="cA" style="aspect-ratio:1"></canvas><p class="cap" data-t="t43">ภาพขอบ: จุดขอบ (สีขาว) บนพื้นดำ · วงกลม<span class="cn" data-k="pro">สีชมพูแดง</span>คือผลการตรวจหาที่ r ปัจจุบัน</p></div>
+<div><canvas id="cB" style="aspect-ratio:1"></canvas><p class="cap" data-t="t44">ตัวสะสม (a, b) ที่รัศมี r ปัจจุบัน (แผนที่สี coolwarm)</p><div class="cbar" data-t="t45">0<i></i>คะแนนสูงสุด</div></div>
+</div>
+<div class="ctl">
+<label><span data-t="t46">รัศมีที่ทดสอบ r </span><input id="cR" max="50" min="12" type="range" value="24"/><span class="mono" id="cRV"></span></label>
+<label><span data-t="t47">ความยาวส่วนโค้ง </span><input id="cCov" max="360" min="60" step="20" type="range" value="240"/><span class="mono" id="cCovV"></span></label>
+<label><span data-t="t48">จุดรบกวน </span><input id="cNoise" max="120" min="0" step="10" type="range" value="40"/><span class="mono" id="cNoiseV"></span></label>
+<label><input id="cGrad" style="width:22px;height:22px" type="checkbox"/><span data-t="t49"> ลงคะแนนตามทิศเกรเดียนต์ (HOUGH_GRADIENT)</span></label>
+</div>
+<canvas id="cC" style="aspect-ratio:4/1"></canvas>
+<p class="cap" data-t="t50">คะแนนสูงสุดในตัวสะสมเมื่อเปลี่ยนรัศมี r (เส้นแนวตั้ง<span class="cn" data-k="pro">สีชมพูแดง</span> = r ปัจจุบัน)</p>
+<div class="ro" id="cRo"></div>
+</div>
+<h3 data-t="t51">การแปลงฮัฟใน OpenCV</h3>
+<pre><button class="copy" data-t="t52">คัดลอก</button>edges = cv2.Canny(gray, 60, 150)          <span class="cm"># T_low, T_high</span>
+lines = cv2.HoughLinesP(edges, rho=1, theta=np.pi/180, threshold=80,
+                        minLineLength=40, maxLineGap=8)
+blur  = cv2.GaussianBlur(gray, (9, 9), 2)
+circ  = cv2.HoughCircles(blur, cv2.HOUGH_GRADIENT, dp=1, minDist=30,
+                         param1=120,   <span class="cm"># Canny T_high (T_low = half)</span>
+                         param2=30,    <span class="cm"># vote threshold</span>
+                         minRadius=15, maxRadius=40)</pre>
+<div class="cols" data-t="t53">
+<div class="note"><b>HoughLinesP</b> รูปแบบเชิงความน่าจะเป็นคืนส่วนของเส้นตรงที่มีปลาย (x1, y1, x2, y2) ซึ่งมักเป็นรูปแบบที่งานจริงต้องการ ส่วน <code>HoughLines</code> คืน (ρ, θ)</div>
+<div class="note"><b>param1 และ minDist</b> <code>HoughCircles</code> เรียก Canny ภายในด้วย T_high = param1 จึงควรเบลอภาพก่อน ส่วน minDist คือระยะห่างต่ำสุดระหว่างจุดศูนย์กลาง ป้องกันการตรวจจับวงกลมซ้ำ</div>
+<div class="note"><b>param2</b> ค่าขีดแบ่งคะแนนโหวต: ค่าต่ำให้การตรวจจับเกินจริง (False Positive) ค่าสูงให้การตรวจจับพลาด (False Negative)</div>
+</div>
+<h3 data-t="t54">คำถามทบทวนและชวนคิด · ส่วนที่ 1</h3>
+<details data-t="t55"><summary>Q1 · จุดขอบจาก Canny บนภาพถนนมีหลายหมื่นจุด ทำให้การแปลงฮัฟช้า จงเสนอสองวิธีลดเวลาโดยไม่พลาดเส้นช่องจราจรหลัก</summary><div>แนวคำตอบ: (1) กำหนดบริเวณที่สนใจ (Region of Interest) เป็นรูปสี่เหลี่ยมคางหมูครึ่งล่างของภาพ ตัดจุดขอบของท้องฟ้าและอาคารออก (2) จำกัดช่วง θ ให้อยู่ในมุมที่เส้นช่องจราจรเป็นไปได้ และ/หรือใช้ <code>HoughLinesP</code> ซึ่งสุ่มจุดเพียงบางส่วนมาลงคะแนน — อีกทางเลือกหนึ่งคือเพิ่มค่าขีดแบ่งของ Canny หรือลดขนาดภาพก่อน</div></details>
+<details data-t="t56"><summary>Q2 · HoughCircles ตรวจพบวงกลมซ้อนกันหลายวงบนเหรียญเดียว ควรปรับพารามิเตอร์ใด และปรับไปในทิศทางใด</summary><div>แนวคำตอบ: เพิ่ม <code>minDist</code> ให้ใกล้เคียงรัศมีหรือเส้นผ่านศูนย์กลางของเหรียญ เพื่อไม่ให้รับจุดศูนย์กลางที่อยู่ใกล้กัน และเพิ่ม <code>param2</code> เพื่อรับเฉพาะวงที่มีคะแนนสูง พร้อมกำหนด minRadius/maxRadius ให้แคบลงตามขนาดเหรียญจริง</div></details>
+<details data-t="t57"><summary>Q3 · การตรวจหาเส้นช่องจราจรจากกล้องหน้ารถ ควรใช้การแปลงฮัฟรูปแบบใด และมีขั้นตอนการประมวลผลเบื้องต้นสองขั้นตอนใด</summary><div>แนวคำตอบ: ใช้ <code>HoughLinesP</code> เพราะต้องการส่วนของเส้นตรงที่มีจุดปลาย ขั้นตอนการประมวลผลเบื้องต้น (Preprocessing): แปลงเป็นภาพระดับเทาและเบลอแบบเกาส์เซียน แล้วหาขอบด้วย Canny ภายในบริเวณที่สนใจ (มาสก์รูปสี่เหลี่ยมคางหมู)</div></details>
+<label class="done"><input data-done="hough" type="checkbox"/><span data-t="t58"> ศึกษาส่วนที่ 1 แล้ว</span></label>
+</section>
+<!-- ===================== PART 2 ===================== -->
+<section class="part" id="morph">
+<span class="tag" data-t="t59">ส่วนที่ 2 · ≈ 35 นาที</span>
+<h2 data-t="t60">การดำเนินการเชิงสัณฐาน: ค่าต่ำสุดและสูงสุดใต้ส่วนประกอบโครงสร้าง</h2>
+<div class="cols" data-t="t61">
+<div>
+<p>ส่วนประกอบโครงสร้าง (Structuring Element, SE) คือรูปร่างไบนารีขนาดเล็กที่เลื่อนไปบนมาสก์ เทียบได้กับเคอร์เนลของการกรอง แต่ตอบคำถามแบบใช่/ไม่ใช่แทนการถ่วงน้ำหนัก</p>
+<p><b>การกร่อน (Erosion)</b> <i>I ⊖ E</i>: คงพิกเซล p ไว้เมื่อ E ที่วางบน p อยู่ภายใน I ทั้งหมด (ตรรกะ AND) — พื้นหน้าเล็กลง จุดที่เล็กกว่า SE หายไป สะพานเชื่อมบาง ๆ ขาด</p>
+<p><b>การพองตัว (Dilation)</b> <i>I ⊕ E</i>: คง p ไว้เมื่อ E แตะ I (ตรรกะ OR) — พื้นหน้าใหญ่ขึ้น รูที่เล็กกว่า SE ถูกเติม</p>
+</div>
+<div>
+<p><b>การเปิด (Opening)</b> = กร่อน → พองตัว: กำจัดจุดรบกวนและติ่งที่เล็กกว่า SE โดยวัตถุหลักคงขนาด</p>
+<p><b>การปิด (Closing)</b> = พองตัว → กร่อน: เติมรูและช่องว่างที่เล็กกว่า SE โดยพื้นหลังคงขนาด</p>
+<p>ภาวะคู่กัน (Duality): การกร่อนพื้นหน้าเทียบเท่าการพองตัวของพื้นหลัง และการเปิดกับการปิดมีคุณสมบัติ Idempotent คือทำซ้ำแล้วได้ผลเท่าเดิม บนภาพระดับเทา การกร่อน = ค่าต่ำสุดเฉพาะที่ และการพองตัว = ค่าสูงสุดเฉพาะที่</p>
+</div>
+</div>
+<div class="lab" id="mLab">
+<h3 data-t="t62">ห้องทดลอง 2.1 · การกร่อน การพองตัว การเปิด และการปิดบนตาราง</h3>
+<p class="cap" data-t="t63">คลิกหรือลากบนภาพเดิมเพื่อสลับพิกเซล · สีขาว = 1 · สีดำ = 0 · ชี้ที่พิกเซลของผลลัพธ์เพื่อดูตำแหน่ง SE บนภาพเดิม (กรอบ<span class="cn" data-k="piv">สีเหลือง</span>) · กรอบ<span class="cn" data-k="pro">สีชมพูแดง</span> = พิกเซลที่เปลี่ยนจากภาพเดิม · นอกภาพถือเป็น 0</p>
+<div class="ctl" id="mOps">
+<button class="on" data-op="erode" data-t="t64">กร่อน</button><button data-op="dilate" data-t="t65">พองตัว</button><button data-op="open" data-t="t66">เปิด</button><button data-op="close" data-t="t67">ปิด</button><button data-op="grad" data-t="t68">เกรเดียนต์ (พองตัว − กร่อน)</button>
+</div>
+<div class="ctl">
+<label>SE <select id="mSe"><option data-t="t69" value="sq">สี่เหลี่ยม 3×3</option><option data-t="t70" value="cr">กากบาท 3×3</option><option data-t="t71" value="h">เส้นแนวนอน 1×3</option><option data-t="t72" value="v">เส้นแนวตั้ง 3×1</option><option data-t="t73" value="sq5">สี่เหลี่ยม 5×5</option></select></label>
+<button id="mPreset"><span data-t="t74">ภาพตัวอย่าง</span></button><button id="mApply"><span data-t="t75">ใช้ผลลัพธ์เป็นภาพเดิม</span></button><button id="mClear"><span data-t="t76">ล้าง</span></button>
+</div>
+<div class="labgrid eq">
+<div><canvas id="mA" style="aspect-ratio:18/12"></canvas><p class="cap" data-t="t77">ภาพเดิม I (แก้ไขได้)</p></div>
+<div><canvas id="mB" style="aspect-ratio:18/12"></canvas><p class="cap" id="mBcap"><span data-t="t78">ผลลัพธ์</span></p></div>
+</div>
+<div class="ro" id="mRo"></div>
+</div>
+<div class="lab">
+<h3 data-t="t79">ฝึกคำนวณ 2.2 · แถวไบนารีกับ SE ยาว 3</h3>
+<p data-t="t80">แถว <span class="mono">0 1 1 1 0 1 0 1 1 0</span> (นอกภาพเป็น 0) คลิกช่องด้านล่างเพื่อเขียนคำตอบ แล้วกดตรวจ</p>
+<div class="row10" id="rowIn"></div>
+<p class="cap" data-t="t81">คำตอบ: ผลการกร่อน (Erosion)</p>
+<div class="row10" id="rowE"></div>
+<div class="ctl"><button id="rowEChk"><span data-t="t82">ตรวจคำตอบการกร่อน</span></button><span class="fb" id="rowEFb"></span></div>
+<p class="cap" data-t="t83">คำตอบ: ผลการเปิด (Opening)</p>
+<div class="row10" id="rowO"></div>
+<div class="ctl"><button id="rowOChk"><span data-t="t84">ตรวจคำตอบการเปิด</span></button><span class="fb" id="rowOFb"></span></div>
+</div>
+<div class="lab" id="thLab">
+<h3 data-t="t85">ห้องทดลอง 2.3 · Black-Hat แก้ความสว่างไม่สม่ำเสมอ (ภาพตัดขวางหนึ่งแถวของหน้าเอกสาร)</h3>
+<p data-t="t86">หน้าเอกสารที่ความสว่างไล่ระดับทำให้ค่าขีดแบ่งของโอสึแบบค่าเดียวทั้งภาพใช้ไม่ได้ผล การปิด (Closing) ด้วย SE ที่กว้างกว่าเส้นอักษรทุกเส้นจะลบตัวอักษรสีเข้มออก เหลือเพียงพื้นหลัง เมื่อนำมาลบกัน ความไม่สม่ำเสมอของแสงพื้นหลังจะถูกหักล้างออกไป</p>
+<div class="formula" style="font-size:22px">blackhat = close(f) − f   ·   tophat = f − open(f)</div>
+<canvas id="tA" style="aspect-ratio:4/1.25"></canvas>
+<p class="cap" data-t="t87">f (<span class="cn" data-k="field">สีน้ำเงิน</span>) · close(f) (เส้นประ) · ค่าขีดแบ่งของโอสึบน f (<span class="cn" data-k="pro">สีชมพูแดง</span>) · แถบด้านล่าง = ตำแหน่งเส้นอักษรจริง (<span class="cn" data-k="field">สีน้ำเงิน</span>) และที่ตรวจพบ (<span class="cn" data-k="pro">สีชมพูแดง</span>)</p>
+<canvas id="tB" style="aspect-ratio:4/1.1"></canvas>
+<p class="cap" data-t="t88">Black-Hat = close(f) − f และค่าขีดแบ่งของโอสึบนผลนี้</p>
+<div class="ctl"><label><span data-t="t89">ความกว้าง SE </span><input id="tK" max="41" min="3" step="2" type="range" value="15"/><span class="mono" id="tKV"></span></label></div>
+<div class="ro" id="tRo"></div>
+<div class="note" data-t="t90"><b>หลักการเลือก SE</b> ใหญ่กว่ารายละเอียดที่ต้องการคงไว้ (เส้นอักษรที่กว้างที่สุดในตัวอย่างนี้กว้าง 8 พิกเซล) และเล็กกว่าการเปลี่ยนแปลงของพื้นหลัง — เลื่อนความกว้าง SE ให้ต่ำกว่า 8 แล้วสังเกตเส้นอักษรที่หายไปจาก Black-Hat</div>
+</div>
+<div class="lab" id="gLab">
+<h3 data-t="t91">ห้องทดลอง 2.4 · การวัดการกระจายขนาด (Granulometry)</h3>
+<p data-t="t92">เปิดภาพด้วย SE ที่ใหญ่ขึ้นตามลำดับ วัตถุขนาด R จะคงอยู่จนถึง SE ขนาด R และหายไปทั้งชิ้นเมื่อ SE ใหญ่กว่านั้น พื้นที่ที่หายไปในแต่ละขั้นจึงเป็นฮิสโทแกรมขนาดของวัตถุโดยไม่ต้องแยกวัตถุทีละชิ้น</p><p class="cap" data-t="t93">ตัวอย่างนี้ใช้เม็ดและ SE รูปสี่เหลี่ยมจัตุรัสขนาด (2R + 1) × (2R + 1) เพราะบนตารางพิกเซล การเปิดด้วยสี่เหลี่ยมจัตุรัสให้ผลที่ไม่รั่วข้ามขนาด ส่วนวงกลมทึบ (Disk) บนตารางพิกเซลจะสูญเสียพิกเซลขอบบางส่วนตั้งแต่ SE ขนาดเล็ก — กับภาพจริงของวัตถุกลมนิยมใช้ SE วงกลมทึบ (เช่น รัศมี 1, 2, 3, …)</p>
+<div class="labgrid">
+<div><canvas id="gA" style="aspect-ratio:150/100"></canvas><p class="cap" data-t="t94">สีขาว = คงอยู่หลังการเปิดด้วย SE ขนาด r · สีเทา = ถูกลบออก · สีดำ = พื้นหลัง</p></div>
+<div><div class="bars" id="gBars"></div><p class="cap" data-t="t95">พื้นที่ที่หายไปเมื่อเพิ่ม SE จากขนาด R เป็น R + 1 = พื้นที่รวมของเม็ดขนาด R (ด้านยาว 2R + 1 px)</p></div>
+</div>
+<div class="ctl"><label><span data-t="t96">ขนาด SE r </span><input id="gR" max="9" min="0" type="range" value="0"/><span class="mono" id="gRV"></span></label></div>
+<div class="ro" id="gRo"></div>
+</div>
+<h3 data-t="t97">การดำเนินการเชิงสัณฐานใน OpenCV</h3>
+<pre><button class="copy" data-t="t98">คัดลอก</button>se  = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+ero = cv2.erode(mask, se)
+dil = cv2.dilate(mask, se, iterations=2)
+opn = cv2.morphologyEx(mask, cv2.MORPH_OPEN,  se)
+cls = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, se)
+grad = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, se)   <span class="cm"># dilation - erosion = outline</span>
+bh  = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT,
+        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))</pre>
+<div class="cols" data-t="t99">
+<div class="note"><b>รูปร่าง SE มีผล</b> ELLIPSE สำหรับวัตถุกลม RECT สำหรับบล็อก ส่วน SE แบบเส้น 1×N ในการเปิดจะลบทุกอย่างยกเว้นเส้นแนวนอนที่ยาวอย่างน้อย N</div>
+<div class="note"><b>ขนาด SE = ขนาดรายละเอียด</b> 5–9 px ขจัดจุดรบกวนเล็ก ๆ 31 px ปรับความสว่างของหน้าเอกสาร — พิจารณาเป็นจำนวนพิกเซลของภาพที่ใช้งานจริงเสมอ</div>
+<div class="note"><b>iterations = k</b> ทำซ้ำ k รอบด้วย SE ขนาดเล็ก ให้ผลใกล้เคียงการทำหนึ่งรอบด้วย SE ที่ใหญ่ขึ้น แต่ใช้การคำนวณน้อยกว่า</div>
+</div>
+<h3 data-t="t100">คำถามทบทวนและชวนคิด · ส่วนที่ 2</h3>
+<details data-t="t101"><summary>Q1 · ภาพลายนิ้วมือมีช่องว่างเล็ก ๆ บนสันลายนิ้วมือ และมีจุดฝุ่นระหว่างสัน จงระบุการดำเนินการที่แก้ไขแต่ละปัญหา และลำดับที่ควรใช้</summary><div>แนวคำตอบ: จุดฝุ่นระหว่างสันแก้ด้วยการเปิด (ลบสิ่งที่เล็กกว่า SE) ช่องว่างบนสันแก้ด้วยการปิด (เติมช่องว่างที่เล็กกว่า SE) ควรเปิดก่อนแล้วจึงปิด เพื่อไม่ให้การปิดเชื่อมจุดฝุ่นเข้ากับสันลายนิ้วมือ และ SE ต้องเล็กกว่าระยะห่างระหว่างสัน</div></details>
+<details data-t="t102"><summary>Q2 · หลังการปิดด้วย SE วงกลมทึบ (Disk) ขนาด 15×15 เมล็ดข้าวที่แยกกันกลับรวมเป็นก้อน จงวิเคราะห์สาเหตุและเสนอวิธีแก้ไข</summary><div>แนวคำตอบ: SE ใหญ่กว่าช่องว่างระหว่างเมล็ด การพองตัวในขั้นแรกจึงเชื่อมเมล็ดเข้าหากันและการกร่อนแยกไม่ได้อีก แก้ไขโดยใช้ SE ที่เล็กกว่าช่องว่างระหว่างเมล็ด หรือใช้การเปิดหากเป้าหมายคือการลบจุดรบกวน และหากเมล็ดสัมผัสกันจริงให้แยกด้วย Watershed บนแผนที่ระยะทาง</div></details>
+<details data-t="t103"><summary>Q3 · ต้องการลบลายมือเขียนออกจากแบบฟอร์มที่สแกน แต่คงเส้นบรรทัดแนวนอนยาวไว้ จงออกแบบ SE และการดำเนินการที่ทำได้ในขั้นตอนเดียว</summary><div>แนวคำตอบ: การเปิด (MORPH_OPEN) บนมาสก์หมึกด้วย SE เส้นแนวนอน 1×N เมื่อ N ยาวกว่าเส้นลายมือแนวนอนที่ยาวที่สุดแต่สั้นกว่าเส้นบรรทัด (เช่น 1×40 พิกเซล) — มีเพียงเส้นบรรทัดที่ SE วางได้ทั้งหมด จึงคงอยู่หลังการเปิด</div></details>
+<label class="done"><input data-done="morph" type="checkbox"/><span data-t="t104"> ศึกษาส่วนที่ 2 แล้ว</span></label>
+</section>
+<!-- ===================== PART 3 ===================== -->
+<section class="part" id="cc">
+<span class="tag" data-t="t105">ส่วนที่ 3 · ≈ 35 นาที</span>
+<h2 data-t="t106">องค์ประกอบเชื่อมต่อและเส้นขอบเขต: จากมาสก์สู่วัตถุที่นับและวัดได้</h2>
+<div class="cols" data-t="t107">
+<div>
+<p><b>การเชื่อมต่อแบบ 4 ทิศ (4-Connectivity)</b> พิจารณาเพื่อนบ้านที่ใช้ขอบร่วมกัน 4 พิกเซล ส่วน <b>แบบ 8 ทิศ</b> รวมแนวทแยงด้วย สายโซ่แนวทแยงกว้าง 1 px เป็นวัตถุเดียวเมื่อใช้แบบ 8 ทิศ แต่แยกเป็นหลายวัตถุในแบบ 4 ทิศ</p>
+<p>ข้อตกลงทั่วไป: ใช้ 8 ทิศกับพื้นหน้าและ 4 ทิศกับพื้นหลัง (หรือกลับกัน) มิฉะนั้นเส้นโค้งปิดแนวทแยงจะแบ่งด้านในออกจากด้านนอกไม่ได้</p>
+</div>
+<div>
+<p><b>การติดป้ายกำกับแบบสองรอบ (Two-Pass Labeling)</b> ของ Rosenfeld–Pfaltz: รอบที่ 1 สแกนแบบแรสเตอร์ (Raster Scan) คัดลอกป้ายจากเพื่อนบ้านที่สแกนแล้วหรือสร้างป้ายใหม่ และบันทึกความสมมูลเมื่อสองป้ายมาบรรจบ จากนั้นรวมคลาสสมมูลด้วย Union–Find และรอบที่ 2 แทนทุกป้ายด้วยตัวแทนของกลุ่ม ใช้เวลา O(N)</p>
+</div>
+</div>
+<div class="lab" id="lLab">
+<h3 data-t="t108">ห้องทดลอง 3.1 · การติดป้ายกำกับสองรอบทีละขั้น</h3>
+<p class="cap" data-t="t109">คลิกบนตารางเพื่อแก้ไขมาสก์ · เลือกการเชื่อมต่อ แล้วเดินทีละขั้น · สีดำ = 0 (พื้นหลัง) · สีเทา = พื้นหน้าที่ยังไม่ได้ติดป้าย · สีขาว = ติดป้ายแล้ว · กรอบ<span class="cn" data-k="piv">สีเหลือง</span> = พิกเซลที่กำลังพิจารณา · กรอบเส้นประ<span class="cn" data-k="pro">สีชมพูแดง</span> = เพื่อนบ้านที่สแกนแล้ว</p>
+<div class="ctl">
+<button class="on" data-conn="4" data-t="t110">4 ทิศ</button><button data-conn="8" data-t="t111">8 ทิศ</button>
+<button id="lPrev"><span data-t="t112">ย้อนกลับ</span></button><button id="lNext"><span data-t="t113">ขั้นถัดไป</span></button><button id="lPlay"><span data-t="t114">เล่น</span></button><button id="lEnd1"><span data-t="t115">จบรอบที่ 1</span></button><button id="lPass2"><span data-t="t116">รวมกลุ่มและรอบที่ 2</span></button><button id="lPreset"><span data-t="t117">ภาพตัวอย่าง</span></button>
+</div>
+<div class="labgrid">
+<div><canvas id="lA" style="aspect-ratio:12/9"></canvas></div>
+<div><div class="ro g" id="lLog"></div><div class="ro" id="lRo"></div></div>
+</div>
+</div>
+<h3 data-t="t118">เส้นขอบเขต (Contour) และลำดับชั้น</h3>
+<div class="cols">
+<div>
+<p data-t="t119">องค์ประกอบเชื่อมต่อให้กลุ่มพิกเซล ส่วนเส้นขอบเขตให้เส้นรอบรูป — รายการจุดเรียงลำดับที่นำไปวัด ลดรูป และเปรียบเทียบได้ <code>cv2.findContours</code> ใช้อัลกอริทึมติดตามขอบของ Suzuki &amp; Abe (1985) แยกขอบนอกออกจากขอบของรู และคืนต้นไม้ลำดับชั้น (Hierarchy)</p>
+<div class="ctl" id="retBtns"><button class="on" data-ret="ext">RETR_EXTERNAL</button><button data-ret="ccomp">RETR_CCOMP</button><button data-ret="tree">RETR_TREE</button></div>
+<div class="ro g" id="retRo"></div>
+</div>
+<div><svg aria-label="ภาพตัวอย่างสำหรับโหมดการดึงเส้นขอบเขต: เหรียญ แหวนรอง และกรอบที่มีรูซึ่งมีจุดอยู่ภายใน" class="svgret" data-ta="a171" id="retSvg" role="img" style="width:100%;border:1px solid var(--line);border-radius:4px;background:#010402" viewbox="0 0 420 230"></svg></div>
+</div>
+<h3 data-t="t120">ตัวบรรยายรูปร่าง (Shape Descriptors)</h3>
+<div class="cols" data-t="t121">
+<div>
+<div class="formula" style="font-size:22px">ความกลม = 4πA / P²  ·  ความทึบ = A / A<sub>hull</sub>  ·  สัดส่วนภาพ (Aspect Ratio) = w / h</div>
+<p>ความกลม (Circularity) เท่ากับ 1 สำหรับวงกลมสมบูรณ์ ยิ่งขอบซับซ้อนยิ่งต่ำ ความทึบ (Solidity) บ่งชี้ส่วนเว้า ทั้งสองค่าไม่มีหน่วย จึงไม่แปรเปลี่ยนตามการเลื่อนตำแหน่ง ขนาด (Scale) และการหมุนตามนิยาม</p>
+</div>
+<div>
+<div class="formula" style="font-size:22px">m<sub>pq</sub> = Σ<sub>x</sub> Σ<sub>y</sub> x<sup>p</sup> y<sup>q</sup> f(x, y)</div>
+<p>m₀₀ = พื้นที่ และจุดศูนย์กลางมวล = (m₁₀/m₀₀, m₀₁/m₀₀) โมเมนต์กลาง (Central Moments) ไม่แปรเปลี่ยนตามการเลื่อนตำแหน่ง โมเมนต์ที่นอร์มัลไลซ์แล้วไม่แปรเปลี่ยนตามการเลื่อนตำแหน่งและขนาด (Scale) และค่าไม่แปรเปลี่ยน 7 ค่าของ Hu ไม่แปรเปลี่ยนตามการเลื่อนตำแหน่ง ขนาด (Scale) และการหมุน</p>
+</div>
+</div>
+<div class="lab" id="sLab">
+<h3 data-t="t122">ห้องทดลอง 3.2 · วัดรูปร่างจากเส้นขอบเขตแบบพิกเซล และตัดสินใจด้วยเกณฑ์</h3>
+<div class="ctl" id="sShapes">
+<button class="on" data-sh="circle" data-t="t123">วงกลม</button><button data-sh="square" data-t="t124">สี่เหลี่ยมจัตุรัส</button><button data-sh="rect" data-t="t125">ผืนผ้า 2:1</button><button data-sh="ellipse" data-t="t126">วงรี</button><button data-sh="star" data-t="t127">ดาว 5 แฉก</button><button data-sh="coins" data-t="t128">เหรียญสองเหรียญติดกัน</button><button data-sh="ring" data-t="t129">แหวนรอง</button>
+</div>
+<div class="labgrid">
+<div><canvas id="sA" style="aspect-ratio:1"></canvas><p class="cap" data-t="t130">พิกเซลของวัตถุ (สีเทาอ่อน) บนพื้นดำ · เส้นขอบเขตที่ติดตามได้ (<span class="cn" data-k="field">สีน้ำเงิน</span>) · เปลือกนูน (เส้นประ<span class="cn" data-k="piv">สีเหลือง</span>) · กรอบ w × h และจุดศูนย์กลางมวล (<span class="cn" data-k="pro">สีชมพูแดง</span>)</p></div>
+<div>
+<div class="ctl"><label><span data-t="t131">ขนาด (รัศมีโดยประมาณ, px) </span><input id="sS" max="40" min="4" type="range" value="8"/><span class="mono" id="sSV"></span></label></div>
+<div class="ro" id="sRo"></div>
+<p data-t="t132" style="margin-bottom:4px"><b>เกณฑ์รับชิ้นงาน</b> (ค่าเริ่มต้นตามตัวอย่างในสไลด์)</p>
+<div class="ctl">
+<label><span data-t="t133">ความกลม &gt; </span><input id="kC" max="1" min="0.5" step="0.01" type="range" value="0.9"/><span class="mono" id="kCV"></span></label>
+<label><span data-t="t134">ความทึบ &gt; </span><input id="kS" max="1" min="0.5" step="0.01" type="range" value="0.97"/><span class="mono" id="kSV"></span></label>
+<label><span data-t="t135">พื้นที่ 180–220 px </span><input checked="" id="kA" style="width:22px;height:22px" type="checkbox"/></label>
+</div>
+<div class="verdict" id="sVer"></div>
+</div>
+</div>
+<div class="note warn" data-t="t136"><b>⚠️ ความเข้าใจผิดที่พบบ่อย</b> ความกลมของวงกลมที่คำนวณจากเส้นขอบเขตแบบพิกเซลมีค่าต่ำกว่า 1 เสมอ เพราะเส้นรอบรูปเดินเป็นขั้นบันได และวัตถุยิ่งเล็กค่ายิ่งต่ำ (ลดขนาดวงกลมแล้วสังเกตค่า) ดังนั้นค่าขีดแบ่งในงานจริงต้องปรับเทียบจากชิ้นงานตัวอย่างที่ขนาดและความละเอียดเดียวกับระบบจริง</div>
+</div>
+<h3 data-t="t137">องค์ประกอบเชื่อมต่อและเส้นขอบเขตใน OpenCV</h3>
+<pre><button class="copy" data-t="t138">คัดลอก</button>n, lab, stats, cent = cv2.connectedComponentsWithStats(m, connectivity=8)
+keep = stats[1:, cv2.CC_STAT_AREA] &gt; 100     <span class="cm"># row 0 = background</span>
+cnts, hier = cv2.findContours(m, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+for c in cnts:
+    A, P = cv2.contourArea(c), cv2.arcLength(c, True)
+    circ = 4*np.pi*A/P**2 if P else 0
+    M = cv2.moments(c)                      <span class="cm"># centroid = (M['m10']/M['m00'], M['m01']/M['m00'])</span></pre>
+<div class="cols" data-t="t139">
+<div class="note"><b>แถว 0 = พื้นหลัง</b> <code>connectedComponentsWithStats</code> นับพื้นหลังเป็นป้ายกำกับ 0 ต้องตัดแถวนี้ออกก่อนคัดกรอง</div>
+<div class="note"><b>รับเฉพาะภาพไบนารี</b> <code>findContours</code> ต้องการ uint8 ค่า 0/255 หากป้อนภาพระดับเทา ทุกระดับความเข้มที่ไม่ใช่ 0 จะถือเป็นพื้นหน้า</div>
+<div class="note"><b>เส้นขอบเขต หรือ องค์ประกอบเชื่อมต่อ</b> ใช้องค์ประกอบเชื่อมต่อเพื่อนับและหาพื้นที่ ใช้เส้นขอบเขตเมื่อต้องการเส้นรอบรูป เปลือกนูน (Convex Hull) หรือลำดับชั้นของรู</div>
+</div>
+<h3 data-t="t140">คำถามทบทวนและชวนคิด · ส่วนที่ 3</h3>
+<details data-t="t141"><summary>Q1 · เหตุใดการเปลี่ยนการเชื่อมต่อจาก 4 ทิศเป็น 8 ทิศจึงทำให้จำนวนองค์ประกอบลดลงหรือเท่าเดิมเท่านั้น</summary><div>แนวคำตอบ: เพื่อนบ้านแบบ 8 ทิศรวมเพื่อนบ้านแบบ 4 ทิศทั้งหมด พิกเซลที่เชื่อมกันแบบ 4 ทิศจึงยังเชื่อมกันแบบ 8 ทิศเสมอ การเพิ่มแนวทแยงทำได้เพียงรวมองค์ประกอบเข้าด้วยกัน ไม่สามารถแยกออก — ทดลองได้ในห้องทดลอง 3.1</div></details>
+<details data-t="t142"><summary>Q2 · เหรียญสองเหรียญที่สัมผัสกันถูกติดป้ายเป็นองค์ประกอบเดียว การกร่อนอาจแยกออกได้ — จะสูญเสียสิ่งใด</summary><div>แนวคำตอบ: การกร่อนลดขนาดทุกวัตถุ พื้นที่และขนาดที่วัดได้จึงคลาดเคลื่อน วัตถุเล็กอาจหายไปทั้งชิ้น และหากพองตัวกลับเหรียญอาจเชื่อมกันอีก วิธีที่เหมาะสมคือ Watershed บนแผนที่ระยะทาง ซึ่งจะกล่าวถึงในบทการแบ่งส่วนภาพ</div></details>
+<details data-t="t143"><summary>Q3 · ต้องการคัดแยกแหวนรอง (วงแหวน) ออกจากเหรียญ (แผ่นกลมทึบ) ที่มีเส้นผ่านศูนย์กลางเท่ากัน จงระบุการทดสอบเดียวที่อาศัยเส้นขอบเขต และโหมดการดึงเส้นขอบเขตที่ต้องใช้</summary><div>แนวคำตอบ: ตรวจว่าเส้นขอบเขตนอกมีเส้นขอบเขตลูก (รู) หรือไม่ จาก <code>hierarchy</code> (ค่า first child ≠ −1) โดยใช้ <code>RETR_CCOMP</code> (หรือ RETR_TREE) — RETR_EXTERNAL ไม่คืนขอบของรูจึงแยกไม่ได้ ดูตัวอย่างในห้องทดลอง 3.2 ที่แหวนรองและเหรียญมีความกลมจากขอบนอกใกล้เคียงกัน</div></details>
+<label class="done"><input data-done="cc" type="checkbox"/><span data-t="t144"> ศึกษาส่วนที่ 3 แล้ว</span></label>
+</section>
+<!-- ===================== PIPELINE ===================== -->
+<section class="part" id="pipeline">
+<span class="tag" data-t="t145">บทสังเคราะห์</span>
+<h2 data-t="t146">ไปป์ไลน์แบบคลาสสิก: นับและวัดเหรียญตั้งแต่ภาพระดับเทาจนถึงการตัดสินใจ</h2>
+<div class="pipe" data-t="t147" style="margin:8px 0 18px">
+<span>ระดับเทา · เบลอ<small>บทที่ 2 · 4</small></span><s>→</s><span>ค่าขีดแบ่งโอสึ<small>บทที่ 3</small></span><s>→</s><span>เปิด · ปิด<small>ส่วนที่ 2</small></span><s>→</s><span>ป้ายกำกับ · เส้นขอบเขต<small>ส่วนที่ 3</small></span><s>→</s><span>คัดกรองรูปร่าง · ตัดสินใจ<small>ส่วนที่ 3</small></span>
+</div>
+<div class="lab" id="pLab">
+<p class="cap" data-t="t148">ภาพสังเคราะห์: เหรียญ 9 เหรียญบนพื้นหลังที่ความสว่างไล่ระดับ มีจุดรบกวนสว่าง จุดมืดบนเหรียญ และเหรียญสองเหรียญที่สัมผัสกัน · เลือกขั้นตอนเพื่อดูผลของแต่ละขั้น · ภาพระดับเทาแสดง 0 = ดำ ถึง 255 = ขาว · ภาพไบนารีแสดง 1 = ขาว · ภาพป้ายกำกับใช้สีแยกวัตถุบนพื้นดำ (ป้าย 0)</p>
+<div class="steps" id="pSteps"></div>
+<div class="labgrid">
+<div><canvas id="pA" style="aspect-ratio:260/170"></canvas></div>
+<div>
+<div class="ctl">
+<label><span data-t="t149">SE (วงรี) </span><select id="pSe"><option data-t="t150" value="0">ไม่ใช้</option><option value="3">3×3</option><option selected="" value="5">5×5</option><option value="7">7×7</option></select></label>
+<label><span data-t="t151">พื้นที่ต่ำสุด </span><input id="pMin" max="300" min="0" step="10" type="range" value="100"/><span class="mono" id="pMinV"></span></label>
+</div>
+<div class="ro" id="pRo"></div>
+<div class="bars" id="pBars"></div>
+<p class="cap" data-t="t152">ฮิสโทแกรมพื้นที่ของวัตถุที่ผ่านการคัดกรอง (px) · แท่ง<span class="cn" data-k="pro">สีชมพูแดง</span> = วัตถุที่ความกลมต่ำกว่า 0.75 ซึ่งบ่งชี้ก้อนที่ติดกัน</p>
+</div>
+</div>
+</div>
+<pre><button class="copy" data-t="t153">คัดลอก</button>g    = cv2.GaussianBlur(gray, (5, 5), 1)
+_, m = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+se   = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+m    = cv2.morphologyEx(m, cv2.MORPH_OPEN,  se)
+m    = cv2.morphologyEx(m, cv2.MORPH_CLOSE, se)
+n, lab, stats, cent = cv2.connectedComponentsWithStats(m, connectivity=8)
+keep = stats[1:, cv2.CC_STAT_AREA] &gt; 100</pre>
+<div class="note" data-t="t154"><b>เชื่อมโยงกับปฏิบัติการ</b> ปฏิบัติการ <code>HandsOn05_Hough_Morphology_BinaryShape.ipynb</code> สร้างไปป์ไลน์นี้ทีละขั้นด้วย OpenCV และ NumPy: (A) HoughLinesP และ HoughCircles (B) เปิด/ปิด และ Black-Hat (C) นับเหรียญและฮิสโทแกรมขนาด (D) ความกลม ความทึบ และ Hu Moments — การบ้านคิดคะแนนคือโปรแกรมนับวัตถุจากภาพถ่ายของตนเองพร้อมการวิเคราะห์ความล้มเหลว</div>
+</section>
+<!-- ===================== QUIZ ===================== -->
+<section class="part" id="quiz">
+<span class="tag" data-t="t155">แบบทดสอบตนเอง</span>
+<h2 data-t="t156">คำถามท้ายส่วนตามระดับ Bloom's Revised Taxonomy</h2>
+<p><span data-t="t157">ข้อที่มีช่องคำตอบตรวจได้ทันที ข้ออื่นให้เขียนคำตอบก่อนแล้วจึงเปิดเฉลย · คะแนนที่ตรวจได้: </span><span class="mono" id="qScore" style="color:var(--pro)"></span></p>
+<div id="quizBox"></div>
+<label class="done"><input data-done="quiz" type="checkbox"/><span data-t="t158"> ทำแบบทดสอบครบแล้ว</span></label>
+</section>
+<section class="part" id="summary">
+<span class="tag" data-t="t159">สรุป</span>
+<h2 data-t="t160">ห้าแนวคิดสำคัญของบทเรียน</h2>
+<div class="bloom" data-t="t161">
+<div class="note"><b>1 · การแปลงฮัฟคือการลงคะแนน</b><br/>จุดขอบแต่ละจุดลงคะแนนให้ทุกเส้นที่ผ่านจุดนั้นในปริภูมิ (θ, d) ยอดของตัวสะสมคือเส้นจริง ทนต่อค่าผิดปกติและเส้นที่ขาด วงกลมใช้ (a, b, r) ร่วมกับทิศทางเกรเดียนต์</div>
+<div class="note"><b>2 · การกร่อนและการพองตัว</b><br/>ค่าต่ำสุด/สูงสุดใต้ SE รูปร่างและขนาดของ SE กำหนดว่าสิ่งใดหายและสิ่งใดคงอยู่ การกร่อนพื้นหน้าเทียบเท่าการพองตัวพื้นหลัง</div>
+<div class="note"><b>3 · เปิด ปิด และ Top-Hat/Black-Hat</b><br/>เปิด = ลบสิ่งที่เล็กกว่า SE ปิด = อุดรูและรอยแตก Top-Hat/Black-Hat ดึงรายละเอียดเล็กออกจากพื้นหลังที่แสงไม่สม่ำเสมอ</div>
+<div class="note"><b>4 · องค์ประกอบเชื่อมต่อเปลี่ยนพิกเซลเป็นวัตถุ</b><br/>การเชื่อมต่อ 4/8 ทิศ การติดป้ายกำกับสองรอบ และ connectedComponentsWithStats ให้พื้นที่ กรอบ และจุดศูนย์กลางมวลของวัตถุแต่ละชิ้น</div>
+<div class="note"><b>5 · ตัวบรรยายรูปร่างทำให้ตัดสินใจได้</b><br/>เส้นขอบเขต → พื้นที่ ความกลม ความทึบ และ Hu Moments แยกเหรียญจากวงแหวน ตรวจก้อนที่ติดกัน และคัดชิ้นงานผิดรูปโดยไม่ต้องใช้ข้อมูลฝึกสอน</div>
+<div class="note"><b>ต่อยอดในบทถัดไป</b><br/>RANSAC ในบทที่ 6 ใช้หลักการลงคะแนนเดียวกับการแปลงฮัฟ Max Pooling ใน CNN คือการพองตัวแบบระดับเทาตามด้วยการชักตัวอย่าง และ NMS ในตัวตรวจจับวัตถุเลือกยอดคล้ายตัวสะสมฮัฟ</div>
+</div>
+<h3 data-t="t162">อภิธานศัพท์</h3>
+<div class="gloss" id="gloss"></div>
+<h3 data-t="t163">เอกสารอ้างอิง</h3>
+<ul class="k" data-t="t164" style="font-size:15px">
+<li>Gonzalez &amp; Woods (2018). <i>Digital Image Processing</i>, 4th ed. — การดำเนินการเชิงสัณฐาน การแปลงฮัฟ และการบรรยายรูปร่าง</li>
+<li>Duda &amp; Hart (1972). Use of the Hough Transformation to Detect Lines and Curves. <i>CACM</i>.</li>
+<li>Serra (1982). <i>Image Analysis and Mathematical Morphology</i>. Academic Press.</li>
+<li>Suzuki &amp; Abe (1985). Topological Structural Analysis of Digitized Binary Images by Border Following. <i>CVGIP</i>. · Rosenfeld &amp; Pfaltz (1966). Sequential Operations in Digital Picture Processing. <i>JACM</i>.</li>
+<li>Hu (1962). Visual Pattern Recognition by Moment Invariants. <i>IRE Trans. Information Theory</i>.</li>
+<li>Szeliski (2022). <i>Computer Vision: Algorithms and Applications</i>, 2nd ed. · เอกสาร OpenCV: <a href="https://docs.opencv.org/">docs.opencv.org</a></li>
+</ul>
+</section>
+</main>
+<footer data-t="t165"><div class="wrap">Image Processing and Computer Vision · บทที่ 5 — การแปลงฮัฟ การดำเนินการเชิงสัณฐาน และการวิเคราะห์ภาพไบนารี · ผศ.ดร.ไพรสันต์ ผดุงเวียง · วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น</div></footer>
+<script>const I18N={"t": {"t1": "Introduction", "t2": "Part 1 · Hough", "t3": "Part 2 · Morphology", "t4": "Part 3 · Components", "t5": "Pipeline", "t6": "Quiz", "t7": "Summary", "t8": "Theme", "t9": "\n<div class=\"course\">Image Processing and Computer Vision · Self-study module, Chapter 5</div>\n<h1>From edge pixels and masks to lines and countable objects</h1>\n<p class=\"lede\">Hough transform, morphological operations and binary image analysis — every picture and number in this module is computed in real time. Change a value and observe the result immediately.</p>\n<div class=\"parts\">\n<a href=\"#hough\"><span aria-label=\"Part 1\" class=\"n\">1</span><span><span class=\"t\">Hough Transform</span><span class=\"s\">Edge points vote for lines and circles in an accumulator</span></span></a>\n<a href=\"#morph\"><span aria-label=\"Part 2\" class=\"n\">2</span><span><span class=\"t\">Morphological Operations</span><span class=\"s\">Erosion, dilation, opening, closing, top-hat and granulometry</span></span></a>\n<a href=\"#cc\"><span aria-label=\"Part 3\" class=\"n\">3</span><span><span class=\"t\">Connected Components and Contours</span><span class=\"s\">Label, count and measure shapes to make decisions</span></span></a>\n</div>\n", "t10": "Edge points (1, 3), (2, 2) and (3, 1) lie on the line x + y = 4, so their sinusoids intersect at θ = 45°, d ≈ 2.83. The point (4, 4) lies off the line.", "t11": "Introduction", "t12": "Why edge maps and masks are not enough", "t13": "\n<div>\n<p>Chapter 4 produced an edge map with Canny, and Chapter 3 produced a binary image by thresholding. Both results are still per-pixel decisions: they do not tell how many lines there are, the mask still contains noise and holes, and individual objects have not been separated.</p>\n<p>This chapter uses three groups of tools to turn pixels into geometry and measurable objects: <b>voting</b> (the Hough transform), <b>neighborhood minimum and maximum</b> (morphological operations) and <b>pixel connectivity</b> (connected components).</p>\n<div class=\"note\"><b>Key idea</b> Chapter 4 answers where the edges are. This chapter answers which objects exist, how many there are and what shape they have.</div>\n</div>\n<div>\n<h3 style=\"margin-top:0\">Learning outcomes (CLO 1 · 4)</h3>\n<ul class=\"k\">\n<li><b>Finding lines and circles</b> — explain voting in parameter space, compute <i>d = x cos θ + y sin θ</i> and apply the Hough transform</li>\n<li><b>Cleaning binary images</b> — choose a suitable morphological operation and structuring element</li>\n<li><b>Uneven illumination and size distribution</b> — apply top-hat/black-hat and granulometry</li>\n<li><b>Counting and measuring objects</b> — use connected components, contours and shape descriptors</li>\n<li><b>Designing a classical pipeline</b> — from thresholding to a decision, and analyze where it fails</li>\n</ul>\n</div>\n", "t14": "Spatial extent of each operator", "t15": " I have studied the introduction", "t16": "Part 1 · ≈ 30 min", "t17": "Hough transform: let edge points vote for lines", "t18": "\n<div>\n<p>After Canny, an image contains thousands of edge pixels. Conventional line fitting fails when there are several lines and outliers. The Hough transform takes the opposite approach: <b>each edge pixel votes for every line that could pass through it</b>, so lines that really exist collect many votes in the accumulator.</p>\n<div class=\"formula\">d = x cos θ + y sin θ</div>\n<p>Why polar coordinates instead of <i>y = mx + b</i>: a vertical line needs m = ∞, whereas (θ, d) is bounded, with θ ∈ [0°, 180°) and |d| no larger than the image diagonal.</p>\n</div>\n<div>\n<p>A single point (x, y) gives <i>d(θ) = √(x² + y²) · cos(θ − φ)</i> with φ = atan2(y, x). This is <b>one sinusoid</b> in (θ, d) space, representing every line through that point.</p>\n<p>Points on the same line produce curves that intersect at one location, so the accumulator cell crossed by the most curves is a line in the image. Points off the line spread their votes over other cells, which makes the method robust to outliers and to broken lines.</p>\n<div class=\"note warn\"><b>⚠️ Caution</b> In OpenCV the image y axis points down. The equation still holds exactly, but θ is measured clockwise on the image compared with an ordinary mathematical plot.</div>\n</div>\n", "t19": "Lab 1.1 · Voting in (θ, d) space", "t20": "Click in image space to add an edge point (click an existing point to remove it) · move the mouse or tap in parameter space to read an accumulator cell and see the line it represents · image coordinates (y axis down), range 0–10", "t21": "Data set:", "t22": "Slide example (4 points)", "t23": "Line + noise points", "t24": "Two lines", "t25": "Broken line", "t26": "Clear", "t27": "Image space (x, y) · <span class=\"cn\" data-k=\"pro\">coral</span> line = detected line", "t28": "Parameter space (θ, d) · cell color = number of votes on the coolwarm colormap · white circle = detected peak", "t29": "0<i></i>maximum votes", "t30": "θ resolution ", "t31": "d bin width ", "t32": "Vote threshold ", "t33": "<b>🔮 Guess before you change it</b> Use the \"Line + noise points\" set, then change the θ resolution from 5° to 1° and the d bin width to 0.25. Will the highest vote count rise or fall, and why?", "t34": "Worked example 1.2 · Accumulator from 4 edge points and 4 values of θ", "t35": "Edge points (1, 3), (2, 2) and (3, 1) lie on the line x + y = 4, while (4, 4) lies off it. Compute d at θ = 0°, 45°, 90° and 135°, then round to an integer to select the accumulator cell.", "t36": "🔮 Guess before you see the answer", "t37": " Which (θ, d) cell receives the most votes?\n      ", "t38": "Add next point", "t39": "Show all", "t40": "Reset", "t41": "Lab 1.3 · Hough transform for circles (a, b, r)", "t42": "A circle (x − a)² + (y − b)² = r² has three parameters, so the accumulator is three-dimensional. For a fixed radius r, each edge point votes for a circle of radius r around itself in (a, b) space, and these circles intersect at the true center. <code>HOUGH_GRADIENT</code> votes only along the gradient direction of each edge point, which greatly reduces the computation.", "t43": "Edge image: edge points (white) on black · the <span class=\"cn\" data-k=\"pro\">coral</span> circle is the detection at the current r", "t44": "Accumulator (a, b) at the current radius r (coolwarm colormap)", "t45": "0<i></i>maximum votes", "t46": "Test radius r ", "t47": "Arc length ", "t48": "Noise points ", "t49": " Vote along the gradient direction (HOUGH_GRADIENT)", "t50": "Maximum accumulator votes as r changes (<span class=\"cn\" data-k=\"pro\">coral</span> vertical line = current r)", "t51": "Hough transform in OpenCV", "t52": "Copy", "t53": "\n<div class=\"note\"><b>HoughLinesP</b> The probabilistic variant returns line segments with end points (x1, y1, x2, y2), which is usually what an application needs. <code>HoughLines</code> returns (ρ, θ).</div>\n<div class=\"note\"><b>param1 and minDist</b> <code>HoughCircles</code> runs Canny internally with T_high = param1, so blur the image first. minDist is the minimum distance between accepted centers and prevents duplicate circles.</div>\n<div class=\"note\"><b>param2</b> The vote threshold: a low value gives false positives, a high value gives false negatives.</div>\n", "t54": "Review and discussion questions · Part 1", "t55": "<summary>Q1 · Canny produces tens of thousands of edge points on a road image, which makes the Hough transform slow. Propose two ways to reduce the time without missing the main lane lines.</summary><div>Suggested answer: (1) restrict processing to a region of interest, a trapezoid over the lower half of the image, which removes edge points from the sky and buildings; (2) limit θ to the angles lane lines can take and/or use <code>HoughLinesP</code>, which votes with only a sample of the points — alternatively raise the Canny thresholds or downscale the image first.</div>", "t56": "<summary>Q2 · HoughCircles finds several concentric circles on a single coin. Which parameters should be changed, and in which direction?</summary><div>Suggested answer: increase <code>minDist</code> to about the coin radius or diameter so that nearby centers are not accepted, and increase <code>param2</code> to accept only high-vote circles, while narrowing minRadius/maxRadius to the actual coin size.</div>", "t57": "<summary>Q3 · For lane detection from a dashboard camera, which form of the Hough transform should be used, and which two preprocessing steps are needed?</summary><div>Suggested answer: <code>HoughLinesP</code>, because line segments with end points are needed. Preprocessing: convert to grayscale and apply a Gaussian blur, then detect edges with Canny inside the region of interest (a trapezoidal mask).</div>", "t58": " I have studied Part 1", "t59": "Part 2 · ≈ 35 min", "t60": "Morphological operations: minimum and maximum under a structuring element", "t61": "\n<div>\n<p>A structuring element (SE) is a small binary shape slid over the mask. It plays the role of a filter kernel, but it answers a yes/no question instead of computing a weighted sum.</p>\n<p><b>Erosion</b> <i>I ⊖ E</i>: keep pixel p when E placed at p lies entirely inside I (logical AND) — the foreground shrinks, specks smaller than the SE disappear and thin bridges break.</p>\n<p><b>Dilation</b> <i>I ⊕ E</i>: keep p when E touches I (logical OR) — the foreground grows and holes smaller than the SE are filled.</p>\n</div>\n<div>\n<p><b>Opening</b> = erosion → dilation: removes noise and spurs smaller than the SE while the main objects keep their size.</p>\n<p><b>Closing</b> = dilation → erosion: fills holes and gaps smaller than the SE while the background keeps its size.</p>\n<p>Duality: eroding the foreground is equivalent to dilating the background. Opening and closing are idempotent: repeating them gives the same result. On grayscale images, erosion is a local minimum and dilation is a local maximum.</p>\n</div>\n", "t62": "Lab 2.1 · Erosion, dilation, opening and closing on a grid", "t63": "Click or drag on the original image to toggle pixels · white = 1 · black = 0 · point at a result pixel to see the SE position on the original (<span class=\"cn\" data-k=\"piv\">yellow</span> frame) · <span class=\"cn\" data-k=\"pro\">coral</span> frame = pixel changed from the original · outside the image counts as 0", "t64": "Erode", "t65": "Dilate", "t66": "Open", "t67": "Close", "t68": "Gradient (dilation − erosion)", "t69": "Square 3×3", "t70": "Cross 3×3", "t71": "Horizontal line 1×3", "t72": "Vertical line 3×1", "t73": "Square 5×5", "t74": "Example image", "t75": "Use result as original", "t76": "Clear", "t77": "Original image I (editable)", "t78": "Result", "t79": "Exercise 2.2 · A binary row with a length-3 SE", "t80": "Row <span class=\"mono\">0 1 1 1 0 1 0 1 1 0</span> (outside the image is 0). Click the cells below to enter your answer, then press check.", "t81": "Answer: erosion result", "t82": "Check erosion answer", "t83": "Answer: opening result", "t84": "Check opening answer", "t85": "Lab 2.3 · Black-hat corrects uneven illumination (one row across a document page)", "t86": "On a page whose brightness varies gradually, a single global Otsu threshold does not work. Closing with an SE wider than every stroke removes the dark characters and leaves only the background; subtracting the two cancels the uneven background illumination.", "t87": "f (<span class=\"cn\" data-k=\"field\">blue</span>) · close(f) (dashed) · Otsu threshold on f (<span class=\"cn\" data-k=\"pro\">coral</span>) · bars below = true stroke positions (<span class=\"cn\" data-k=\"field\">blue</span>) and detected ones (<span class=\"cn\" data-k=\"pro\">coral</span>)", "t88": "Black-hat = close(f) − f and the Otsu threshold on this result", "t89": "SE width ", "t90": "<b>Choosing the SE</b> Larger than the detail to keep (the widest stroke in this example is 8 pixels) and smaller than the background variation — move the SE width below 8 and watch strokes disappear from the black-hat.", "t91": "Lab 2.4 · Granulometry", "t92": "Open the image with successively larger SEs. An object of size R survives up to an SE of size R and disappears completely when the SE is larger, so the area removed at each step forms a size histogram of the objects without separating them one by one.", "t93": "This example uses square grains and square SEs of size (2R + 1) × (2R + 1), because on a pixel grid opening with squares does not leak between sizes, whereas a digital disk loses some boundary pixels even with small SEs. For round objects in real images a disk SE is normally used (e.g., radius 1, 2, 3, …).", "t94": "White = survives opening with an SE of size r · gray = removed · black = background", "t95": "Area removed when the SE grows from size R to R + 1 = total area of grains of size R (side 2R + 1 px)", "t96": "SE size r ", "t97": "Morphological operations in OpenCV", "t98": "Copy", "t99": "\n<div class=\"note\"><b>SE shape matters</b> ELLIPSE for round objects, RECT for blocks. Opening with a 1×N line SE removes everything except horizontal lines at least N long.</div>\n<div class=\"note\"><b>SE size = detail size</b> 5–9 px removes small noise; 31 px evens out the brightness of a document page — always think in pixels of the image actually used.</div>\n<div class=\"note\"><b>iterations = k</b> Repeating k times with a small SE gives a result close to one pass with a k-times larger SE, with less computation.</div>\n", "t100": "Review and discussion questions · Part 2", "t101": "<summary>Q1 · A fingerprint image has small gaps along the ridges and dust specks between ridges. Identify the operation that fixes each problem and the order in which to apply them.</summary><div>Suggested answer: dust between ridges is removed by opening (removes anything smaller than the SE), and gaps along ridges are fixed by closing (fills gaps smaller than the SE). Open first, then close, so that closing does not merge the dust into the ridges, and keep the SE smaller than the ridge spacing.</div>", "t102": "<summary>Q2 · After closing with a 15×15 disk SE, separate rice grains merge into clumps. Analyze the cause and propose a fix.</summary><div>Suggested answer: the SE is larger than the gaps between grains, so the first dilation bridges the grains and the erosion cannot separate them again. Use an SE smaller than the gaps, or use opening if the goal is noise removal. Grains that truly touch should be separated with a watershed on the distance transform.</div>", "t103": "<summary>Q3 · Handwriting must be removed from a scanned form while keeping the long horizontal ruled lines. Design an SE and a single operation that does this.</summary><div>Suggested answer: opening (MORPH_OPEN) of the ink mask with a horizontal 1×N line SE, where N is longer than the longest horizontal handwriting stroke but shorter than the ruled lines (e.g., 1×40 pixels) — only the ruled lines can contain the SE, so only they survive the opening.</div>", "t104": " I have studied Part 2", "t105": "Part 3 · ≈ 35 min", "t106": "Connected components and contours: from masks to countable, measurable objects", "t107": "\n<div>\n<p><b>4-connectivity</b> considers the 4 neighbors that share an edge, and <b>8-connectivity</b> adds the diagonals. A 1-px diagonal chain is one object with 8-connectivity but splits into several objects with 4-connectivity.</p>\n<p>Common convention: use 8-connectivity for the foreground and 4-connectivity for the background (or vice versa); otherwise a closed diagonal curve cannot separate its inside from its outside.</p>\n</div>\n<div>\n<p><b>Two-pass labeling</b> (Rosenfeld–Pfaltz): pass 1 is a raster scan that copies a label from an already scanned neighbor or creates a new one, and records an equivalence when two labels meet. The equivalence classes are then merged with union–find, and pass 2 replaces every label with its class representative. The cost is O(N).</p>\n</div>\n", "t108": "Lab 3.1 · Two-pass labeling step by step", "t109": "Click the grid to edit the mask · choose a connectivity, then step through · black = 0 (background) · gray = foreground not yet labeled · white = labeled · <span class=\"cn\" data-k=\"piv\">yellow</span> frame = pixel being processed · dashed <span class=\"cn\" data-k=\"pro\">coral</span> frames = neighbors already scanned", "t110": "4-connected", "t111": "8-connected", "t112": "Back", "t113": "Next step", "t114": "Play", "t115": "Finish pass 1", "t116": "Merge and pass 2", "t117": "Example image", "t118": "Contours and hierarchy", "t119": "Connected components give groups of pixels, whereas contours give boundaries — ordered point lists that can be measured, simplified and compared. <code>cv2.findContours</code> uses the border-following algorithm of Suzuki &amp; Abe (1985), separates outer borders from hole borders and returns a hierarchy tree.", "t120": "Shape descriptors", "t121": "\n<div>\n<div class=\"formula\" style=\"font-size:22px\">Circularity = 4πA / P²  ·  Solidity = A / A<sub>hull</sub>  ·  Aspect ratio = w / h</div>\n<p>Circularity equals 1 for a perfect circle and decreases as the boundary becomes more complex; solidity indicates concavities. Both are dimensionless, so by definition they are invariant to translation, scale and rotation.</p>\n</div>\n<div>\n<div class=\"formula\" style=\"font-size:22px\">m<sub>pq</sub> = Σ<sub>x</sub> Σ<sub>y</sub> x<sup>p</sup> y<sup>q</sup> f(x, y)</div>\n<p>m₀₀ = area and centroid = (m₁₀/m₀₀, m₀₁/m₀₀). Central moments are invariant to translation, normalized moments are invariant to translation and scale, and the seven Hu invariants are invariant to translation, scale and rotation.</p>\n</div>\n", "t122": "Lab 3.2 · Measuring shape from a pixel contour and deciding with a rule", "t123": "Circle", "t124": "Square", "t125": "Rectangle 2:1", "t126": "Ellipse", "t127": "5-point star", "t128": "Two touching coins", "t129": "Washer", "t130": "Object pixels (light gray) on black · traced contour (<span class=\"cn\" data-k=\"field\">blue</span>) · convex hull (dashed <span class=\"cn\" data-k=\"piv\">yellow</span>) · w × h box and centroid (<span class=\"cn\" data-k=\"pro\">coral</span>)", "t131": "Size (approximate radius, px) ", "t132": "<b>Acceptance rule</b> (defaults from the slide example)", "t133": "Circularity > ", "t134": "Solidity > ", "t135": "Area 180–220 px ", "t136": "<b>⚠️ Common misconception</b> The circularity of a circle computed from a pixel contour is always below 1, because the perimeter follows a staircase, and the smaller the object the lower the value (shrink the circle and watch). Thresholds in real systems must therefore be calibrated on sample parts at the same size and resolution as the production setup.", "t137": "Connected components and contours in OpenCV", "t138": "Copy", "t139": "\n<div class=\"note\"><b>Row 0 = background</b> <code>connectedComponentsWithStats</code> counts the background as label 0; drop this row before filtering.</div>\n<div class=\"note\"><b>Binary input only</b> <code>findContours</code> expects uint8 with values 0/255. If a grayscale image is passed, every nonzero intensity is treated as foreground.</div>\n<div class=\"note\"><b>Contours or connected components</b> Use connected components to count and measure area; use contours when the perimeter, convex hull or hole hierarchy is needed.</div>\n", "t140": "Review and discussion questions · Part 3", "t141": "<summary>Q1 · Why does switching from 4- to 8-connectivity only decrease or keep the number of components?</summary><div>Suggested answer: the 8-neighborhood contains the 4-neighborhood, so pixels that are 4-connected are always 8-connected. Adding diagonals can only merge components, never split them — try it in Lab 3.1.</div>", "t142": "<summary>Q2 · Two touching coins are labeled as one component. Erosion might separate them — what is lost?</summary><div>Suggested answer: erosion shrinks every object, so measured areas and sizes are biased, small objects may vanish entirely, and dilating back may merge the coins again. The proper method is a watershed on the distance transform, covered later in the segmentation chapter.</div>", "t143": "<summary>Q3 · Washers (rings) must be separated from coins (solid disks) of the same diameter. Name a single contour-based test and the retrieval mode it requires.</summary><div>Suggested answer: check whether the outer contour has a child contour (a hole) in <code>hierarchy</code> (first child ≠ −1), using <code>RETR_CCOMP</code> (or RETR_TREE). RETR_EXTERNAL does not return hole borders, so it cannot tell them apart. See Lab 3.2, where the washer and the coin have similar outer-contour circularity.</div>", "t144": " I have studied Part 3", "t145": "Synthesis", "t146": "Classical pipeline: counting and measuring coins from a grayscale image to a decision", "t147": "\n<span>Grayscale · blur<small>Ch. 2 · 4</small></span><s>→</s><span>Otsu threshold<small>Ch. 3</small></span><s>→</s><span>Open · close<small>Part 2</small></span><s>→</s><span>Labels · contours<small>Part 3</small></span><s>→</s><span>Shape filter · decision<small>Part 3</small></span>\n", "t148": "Synthetic image: 9 coins on a background with graded brightness, bright noise specks, a dark spot on one coin and two touching coins · choose a stage to see its output · grayscale shows 0 = black to 255 = white · binary images show 1 = white · label images give each object its own color on black (label 0)", "t149": "SE (ellipse) ", "t150": "None", "t151": "Minimum area ", "t152": "Area histogram of objects that pass the filter (px) · <span class=\"cn\" data-k=\"pro\">coral</span> bars = objects with circularity below 0.75, indicating touching objects", "t153": "Copy", "t154": "<b>Link to the lab</b> The lab <code>HandsOn05_Hough_Morphology_BinaryShape.ipynb</code> builds this pipeline step by step with OpenCV and NumPy: (A) HoughLinesP and HoughCircles, (B) opening/closing and black-hat, (C) coin counting and size histogram, (D) circularity, solidity and Hu moments. The graded homework is an object counter for your own photographs with a failure analysis.", "t155": "Self-test", "t156": "End-of-part questions by Bloom's Revised Taxonomy level", "t157": "Questions with an answer box are checked instantly; for the others, write your answer first and then open the solution · auto-checked score: ", "t158": " I have completed the quiz", "t159": "Summary", "t160": "Five key ideas of this chapter", "t161": "\n<div class=\"note\"><b>1 · The Hough transform is voting</b><br/>Each edge point votes for every line through it in (θ, d) space. Accumulator peaks are the real lines, robust to outliers and broken lines; circles use (a, b, r) together with the gradient direction.</div>\n<div class=\"note\"><b>2 · Erosion and dilation</b><br/>Minimum/maximum under the SE. The SE shape and size decide what disappears and what remains; eroding the foreground equals dilating the background.</div>\n<div class=\"note\"><b>3 · Opening, closing and top-hat/black-hat</b><br/>Opening removes what is smaller than the SE, closing fills holes and cracks, and top-hat/black-hat extract small details from an unevenly lit background.</div>\n<div class=\"note\"><b>4 · Connected components turn pixels into objects</b><br/>4/8-connectivity, two-pass labeling and connectedComponentsWithStats give the area, bounding box and centroid of every object.</div>\n<div class=\"note\"><b>5 · Shape descriptors enable decisions</b><br/>Contours → area, circularity, solidity and Hu moments separate coins from washers, detect touching objects and reject malformed parts without training data.</div>\n<div class=\"note\"><b>Looking ahead</b><br/>RANSAC in Chapter 6 uses the same voting principle as the Hough transform, max pooling in a CNN is grayscale dilation followed by subsampling, and NMS in object detectors picks peaks much like a Hough accumulator.</div>\n", "t162": "Glossary", "t163": "References", "t164": "\n<li>Gonzalez &amp; Woods (2018). <i>Digital Image Processing</i>, 4th ed. — morphology, the Hough transform and shape description</li>\n<li>Duda &amp; Hart (1972). Use of the Hough Transformation to Detect Lines and Curves. <i>CACM</i>.</li>\n<li>Serra (1982). <i>Image Analysis and Mathematical Morphology</i>. Academic Press.</li>\n<li>Suzuki &amp; Abe (1985). Topological Structural Analysis of Digitized Binary Images by Border Following. <i>CVGIP</i>. · Rosenfeld &amp; Pfaltz (1966). Sequential Operations in Digital Picture Processing. <i>JACM</i>.</li>\n<li>Hu (1962). Visual Pattern Recognition by Moment Invariants. <i>IRE Trans. Information Theory</i>.</li>\n<li>Szeliski (2022). <i>Computer Vision: Algorithms and Applications</i>, 2nd ed. · OpenCV documentation: <a href=\"https://docs.opencv.org/\">docs.opencv.org</a></li>\n", "t165": "<div class=\"wrap\">Image Processing and Computer Vision · Chapter 5 — Hough Transform, Morphological Operations and Binary Image Analysis · Asst. Prof. Dr. Praisan Padungweang · College of Computing, Khon Kaen University</div>"}, "a": {"a166": "Choose theme", "a167": "Part 1", "a168": "Part 2", "a169": "Part 3", "a170": "Sinusoids of four edge points in (θ, d) space intersecting at θ = 45°", "a171": "Example for contour retrieval modes: a coin, a washer and a frame with a hole that contains a dot"}, "title": "Chapter 5 · Hough Transform, Morphological Operations and Binary Image Analysis", "titleTh": "บทที่ 5 · การแปลงฮัฟ การดำเนินการเชิงสัณฐาน และการวิเคราะห์ภาพไบนารี"};</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+let LANG=(()=>{try{return JSON.parse(localStorage.getItem('ipcv-l05-v1')||'{}').lang==='en'?'en':'th'}catch(e){return'th'}})();const tr=(a,b)=>LANG==='en'?b:a;
+const C={},RGB={},ROOT=document.documentElement;
+const NM={bauhaus:{pro:['สีชมพูแดง','coral'],field:['สีน้ำเงิน','blue'],piv:['สีเหลือง','yellow']},holo:{pro:['สีส้ม','orange'],field:['สีฟ้า','cyan'],piv:['สีขาว','white']},blueprint:{pro:['สีแดง','red'],field:['สีขาว','white'],piv:['สีฟ้าอ่อน','light blue']},tilt:{pro:['สีส้มอิฐ','terracotta'],field:['สีน้ำเงิน','blue'],piv:['สีเหลือง','yellow']},comic:{pro:['สีแดง','red'],field:['สีน้ำเงิน','blue'],piv:['สีทองเหลือง','brass']}};
+const hex2=h=>{h=h.trim().replace('#','');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
+function ca(k,a){const[r,g,b]=RGB[k];return`rgba(${r},${g},${b},${a})`}
+function readTheme(){const cs=getComputedStyle(ROOT);for(const k of['field','pro','pivot','ink','card','sec'])RGB[k]=hex2(cs.getPropertyValue('--'+k));
+ Object.assign(C,{scr:ca('card',1),beam:ca('field',1),txt:ca('ink',1),hot:ca('ink',1),amber:ca('pro',1),pivot:ca('pivot',1),dim:ca('ink',.16),glow:ROOT.dataset.skin==='holo',mono:cs.getPropertyValue('--fm').trim()||'monospace'});
+ const n0=NM[ROOT.dataset.skin]||NM.bauhaus,li=LANG==='en'?1:0;C.nm={pro:n0.pro[li],field:n0.field[li],piv:n0.piv[li]};document.querySelectorAll('.cn').forEach(e=>e.textContent=C.nm[e.dataset.k]);}
+readTheme();
+const CW=[[59,76,192],[98,130,234],[141,176,254],[185,208,249],[221,220,220],[245,196,172],[244,152,122],[221,95,75],[180,4,38]];
+function cwRGB(t){t=Math.max(0,Math.min(1,t))*8;const i=Math.min(7,Math.floor(t)),f=t-i,a=CW[i],b=CW[i+1];return a.map((v,k)=>Math.round(v+(b[k]-v)*f))}
+const cw=t=>`rgb(${cwRGB(t).join(',')})`;
+const redraws=[];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MONO='"JetBrains Mono",monospace';
+const fx=(v,n=2)=>(Math.abs(v)<5e-13?0:v).toFixed(n);
+
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(1,r.width),h=Math.max(1,r.height);
+  const W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return{c,w,h};}
+function stroke(c,path,col,wid=1.6){c.save();c.lineJoin='round';c.lineCap='round';col=col||C.beam;c.strokeStyle=col;if(C.glow){c.shadowColor=col;c.shadowBlur=8}c.lineWidth=wid*1.3;c.beginPath();path(c);c.stroke();c.restore();}
+function dot(c,x,y,r,col){col=col||C.hot;c.save();c.fillStyle=col;c.beginPath();c.arc(x,y,r*1.15,0,7);c.fill();c.restore();}
+function text(c,s,x,y,col,size=12,align='left',base='alphabetic'){c.save();c.font=`${size}px ${C.mono}`;c.fillStyle=col||C.txt;c.textAlign=align;c.textBaseline=base;c.fillText(s,x,y);c.restore();}
+function hrect(c,x,y,w,h,col,lw){c.save();c.setLineDash([]);c.strokeStyle='#000';c.lineWidth=lw+3;c.strokeRect(x,y,w,h);c.strokeStyle=col;c.lineWidth=lw;c.strokeRect(x,y,w,h);c.restore()}
+function dotted(c,x1,y1,x2,y2,col){c.save();c.strokeStyle=col||C.dim;c.setLineDash([1,4]);c.lineWidth=1;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.restore();}
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function onResize(el,fn){redraws.push(fn);new ResizeObserver(()=>fn()).observe(el)}
+function seg(btns,attr,cb){btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset[attr])}))}
+
+/* ---------- progress ---------- */
+const KEY='ipcv-l05-v1';let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+store.done=store.done||{};store.quiz=store.quiz||{};
+const doneBoxes=[...document.querySelectorAll('[data-done]')];
+function meter(){const total=doneBoxes.length,n=doneBoxes.filter(b=>b.checked).length,p=Math.round(100*n/total);$('mbar').style.width=p+'%';$('mtxt').textContent=p+'%';}
+doneBoxes.forEach(b=>{b.checked=!!store.done[b.dataset.done];b.addEventListener('change',()=>{store.done[b.dataset.done]=b.checked;save();meter()})});meter();
+const navLinks=[...document.querySelectorAll('#nav a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)navLinks.forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+e.target.id))})},{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section.part').forEach(s=>io.observe(s));
+document.querySelectorAll('pre button.copy').forEach(b=>b.addEventListener('click',()=>{const q=b.parentElement.cloneNode(true);q.querySelector('button').remove();const t=q.textContent;
+  navigator.clipboard.writeText(t).then(()=>{b.textContent=tr('คัดลอกแล้ว','Copied');setTimeout(()=>b.textContent=tr('คัดลอก','Copy'),1500)}).catch(()=>{b.textContent=tr('คัดลอกไม่ได้','Copy failed')})}));
+
+/* scope bars */
+function scope(){$('scopeBars').innerHTML=[['1×1',tr('บทที่ 3 · ค่าขีดแบ่ง — ตัดสินใจทีละพิกเซล','Ch. 3 · thresholding — one decision per pixel'),4],['K×K',tr('ส่วนที่ 2 · การดำเนินการเชิงสัณฐาน — บริเวณใกล้เคียงขนาด SE','Part 2 · morphology — a neighborhood the size of the SE'),30],[tr('ทั้งภาพ','Whole image'),tr('ส่วนที่ 1 และ 3 · การลงคะแนนและการเชื่อมต่อ — ข้อมูลจากทั้งภาพ','Parts 1 and 3 · voting and connectivity — information from the whole image'),100]]
+  .map(([a,b,p])=>`<div style="grid-template-columns:64px minmax(0,1fr)"><span style="color:var(--pro)">${a}</span><span><i style="width:${p}%"></i><span style="font-family:'Noto Sans Thai';font-size:14px;color:var(--ink)">${b}</span></span></div>`).join('')}scope();redraws.push(scope);
+
+/* ---------- hero ---------- */
+{const cv=$('heroCv'),P=[[1,3],[2,2],[3,1],[4,4]];let t0=performance.now();
+ function draw(now){const{c,w,h}=fit(cv);const L=46,R=w-14,T=16,B=h-34,dmin=-2,dmax=7;
+  const X=t=>L+(R-L)*t/180,Y=d=>B-(B-T)*(d-dmin)/(dmax-dmin);
+  for(let t=0;t<=180;t+=15)dotted(c,X(t),T,X(t),B);for(let d=-2;d<=7;d++)dotted(c,L,Y(d),R,Y(d));
+  c.save();c.strokeStyle=ca('ink',.45);c.lineWidth=1;c.beginPath();c.moveTo(L,Y(0));c.lineTo(R,Y(0));c.stroke();c.restore();
+  for(let t=0;t<=180;t+=45)text(c,t+'°',X(t),h-14,C.txt,12,'center');for(let d=-2;d<=6;d+=2)text(c,String(d),L-8,Y(d)+4,C.txt,12,'right');
+  text(c,'θ',R,h-14,C.hot,14,'right');text(c,'d',L-30,T+10,C.hot,14);
+  const per=6500,ph=RM?1:Math.min(1,((now-t0)%per)/(per*.62));const tmax=180*ph;
+  P.forEach(([x,y],k)=>{const col=k===3?ca('ink',.55):C.beam;
+    stroke(c,c=>{for(let t=0;t<=tmax;t+=1){const r=t*Math.PI/180,d=x*Math.cos(r)+y*Math.sin(r);t?c.lineTo(X(t),Y(d)):c.moveTo(X(t),Y(d))}},col,k===3?1.2:1.8,k!==3);
+    if(ph<1){const r=tmax*Math.PI/180;dot(c,X(tmax),Y(x*Math.cos(r)+y*Math.sin(r)),3)}
+    text(c,`(${x}, ${y})`,Math.min(X(Math.min(tmax,180))+8,R-52),Y(x*Math.cos(tmax*Math.PI/180)+y*Math.sin(tmax*Math.PI/180))-6,k===3?ca('ink',.7):C.hot,12);});
+  if(tmax>=45){const d=4/Math.SQRT2;c.save();c.strokeStyle=C.amber;c.globalAlpha=.8;c.setLineDash([4,4]);c.beginPath();c.moveTo(X(45),T);c.lineTo(X(45),B);c.moveTo(L,Y(d));c.lineTo(R,Y(d));c.stroke();c.restore();
+    c.save();c.strokeStyle=C.amber;c.lineWidth=1.6;c.beginPath();c.arc(X(45),Y(d),9,0,7);c.stroke();c.restore();
+    text(c,tr('θ = 45°   d = 2.83   คะแนน = 3','θ = 45°   d = 2.83   votes = 3'),X(45)+16,Y(d)-14,C.amber,13);}
+  if(!RM)requestAnimationFrame(draw);}
+ if(RM){onResize(cv,()=>draw(0))}else requestAnimationFrame(draw);}
+
+/* ---------- Hough line lab ---------- */
+{const U=10,D=Math.hypot(U,U);const S={pts:[],th:5,db:.5,thr:3,hover:null};
+ const sets={ex:{pts:[[1,3],[2,2],[3,1],[4,4]],th:45,db:1,thr:3},
+  noise:(()=>{const r=rng(7),p=[];for(let x=0;x<=9;x++)p.push([x,2+.5*x]);for(let i=0;i<9;i++)p.push([Math.round(r()*20)/2,Math.round(r()*20)/2]);return{pts:p,th:5,db:.5,thr:6}})(),
+  two:{pts:[...[1,2,3,4,5,6,7,8,9].map(y=>[7,y]),...[1,2,3,4,5,6].map(x=>[x,x+2])],th:5,db:.5,thr:5},
+  gap:{pts:[1,1.5,2,2.5,5.5,6,8,8.5,9].map(x=>[x,9-x*.8]).map(([x,y])=>[x,Math.round(y*2)/2]),th:5,db:.5,thr:5},clear:{pts:[],th:5,db:.5,thr:3}};
+ const A=$('hA'),B=$('hB');
+ function acc(){const nT=Math.round(180/S.th),off=Math.ceil(D/S.db),nD=2*off+1,a=new Int32Array(nT*nD);
+  for(const[x,y]of S.pts)for(let i=0;i<nT;i++){const t=i*S.th*Math.PI/180,j=Math.round((x*Math.cos(t)+y*Math.sin(t))/S.db)+off;a[i*nD+j]++}
+  return{a,nT,nD,off}}
+ function peaks(R){const{a,nT,nD}=R,out=[];for(let i=0;i<nT;i++)for(let j=0;j<nD;j++){const v=a[i*nD+j];if(v<S.thr)continue;let ok=true;
+   for(let di=-1;di<=1&&ok;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const ii=i+di,jj=j+dj;if(ii<0||ii>=nT||jj<0||jj>=nD)continue;const u=a[ii*nD+jj];if(u>v||(u===v&&(ii*nD+jj)<(i*nD+j))){ok=false;break}}
+   if(ok)out.push({th:i*S.th,d:(j-R.off)*S.db,v})}
+  return out.sort((p,q)=>q.v-p.v).slice(0,6)}
+ function lineIn(c,th,d,X,Y){const r=th*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r),x0=d*cs,y0=d*sn;c.moveTo(X(x0-30*sn),Y(y0+30*cs));c.lineTo(X(x0+30*sn),Y(y0-30*cs));}
+ let geo={};
+ function draw(){const R=acc(),pk=peaks(R);
+  {const{c,w}=fit(A),p=22,s=(w-2*p)/U,X=x=>p+x*s,Y=y=>p+y*s;geo.A={p,s};
+   for(let k=0;k<=U;k++){dotted(c,X(k),Y(0),X(k),Y(U));dotted(c,X(0),Y(k),X(U),Y(k));}
+   for(let k=0;k<=U;k+=2){text(c,String(k),X(k),p-6,C.txt,11,'center');text(c,String(k),p-6,Y(k)+4,C.txt,11,'right');}
+   c.save();c.beginPath();c.rect(X(0),Y(0),U*s,U*s);c.clip();
+   pk.forEach(q=>stroke(c,c=>lineIn(c,q.th,q.d,X,Y),C.amber,1.8,false));
+   if(S.hover){c.save();c.setLineDash([5,5]);stroke(c,c=>lineIn(c,S.hover.th,S.hover.d,X,Y),ca('pro',.85),1.2,false);c.restore();}
+   c.restore();S.pts.forEach(([x,y])=>dot(c,X(x),Y(y),3.6));}
+  {const{c,w,h}=fit(B),L=40,Rr=w-10,T=10,Bt=h-26;geo.B={L,Rr,T,Bt};const X=t=>L+(Rr-L)*t/180,Y=d=>T+(Bt-T)*(D-d)/(2*D);
+   let mx=0;for(const v of R.a)mx=Math.max(mx,v);c.save();c.beginPath();c.rect(L,T,Rr-L,Bt-T);c.clip();
+   for(let i=0;i<R.nT;i++)for(let j=0;j<R.nD;j++){const v=R.a[i*R.nD+j];const t0=i*S.th-S.th/2,d0=(j-R.off)*S.db;
+     c.fillStyle=cw(mx?v/mx:0);c.fillRect(X(Math.max(0,t0)),Y(d0+S.db/2),X(Math.min(180,t0+S.th))-X(Math.max(0,t0))+.6,Y(d0-S.db/2)-Y(d0+S.db/2)+.6);}
+   c.restore();
+   for(let t=0;t<=180;t+=45){dotted(c,X(t),T,X(t),Bt,'rgba(255,255,255,.35)');text(c,t+'°',X(t),h-8,C.txt,11,'center');}
+   for(let d=-10;d<=10;d+=5){dotted(c,L,Y(d),Rr,Y(d),'rgba(255,255,255,.35)');text(c,String(d),L-6,Y(d)+4,C.txt,11,'right');}
+   S.pts.forEach(([x,y])=>stroke(c,c=>{for(let t=0;t<=180;t+=1){const r=t*Math.PI/180,d=x*Math.cos(r)+y*Math.sin(r);t?c.lineTo(X(t),Y(d)):c.moveTo(X(t),Y(d))}},'rgba(0,0,0,.42)',.8,false));
+   pk.forEach(q=>{c.save();c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.arc(X(q.th),Y(q.d),8,0,7);c.stroke();c.strokeStyle='#000';c.lineWidth=1.3;c.stroke();c.restore();});
+   if(S.hover){c.save();c.strokeStyle='rgba(0,0,0,.7)';c.setLineDash([3,4]);c.beginPath();c.moveTo(X(S.hover.th),T);c.lineTo(X(S.hover.th),Bt);c.moveTo(L,Y(S.hover.d));c.lineTo(Rr,Y(S.hover.d));c.stroke();c.restore();}}
+  let ro=tr(`จุดขอบ ${S.pts.length} จุด · ตัวสะสม ${R.nT} × ${R.nD} ช่อง · คะแนนรวม ${S.pts.length*R.nT}\n`,`${S.pts.length} edge points · accumulator ${R.nT} × ${R.nD} cells · total votes ${S.pts.length*R.nT}\n`);
+  if(S.hover)ro+=tr(`ช่องที่ชี้: θ = ${S.hover.th}°, d = ${fx(S.hover.d,2)} → ${S.hover.v} คะแนน\n`,`Cell under pointer: θ = ${S.hover.th}°, d = ${fx(S.hover.d,2)} → ${S.hover.v} votes\n`);
+  ro+=pk.length?tr('เส้นที่ตรวจพบ (ยอดเฉพาะที่ ≥ ค่าขีดแบ่งคะแนนโหวต):\n','Detected lines (local peaks ≥ vote threshold):\n')+pk.map(q=>tr(`  θ = ${String(q.th).padStart(3)}°  d = ${fx(q.d,2).padStart(6)}  คะแนน ${q.v}`,`  θ = ${String(q.th).padStart(3)}°  d = ${fx(q.d,2).padStart(6)}  votes ${q.v}`)).join('\n'):tr('ไม่มีช่องที่คะแนนถึงค่าขีดแบ่งคะแนนโหวต','No cell reaches the vote threshold');
+  $('hRo').textContent=ro;}
+ function load(k){const s=sets[k];S.pts=s.pts.map(p=>p.slice());S.th=s.th;S.db=s.db;S.thr=s.thr;S.hover=null;$('hTh').value=String(S.th);$('hDb').value=String(S.db);$('hThr').value=S.thr;$('hThrV').textContent=S.thr;draw();}
+ document.querySelectorAll('[data-hp]').forEach(b=>b.addEventListener('click',()=>load(b.dataset.hp)));
+ $('hTh').addEventListener('change',e=>{S.th=+e.target.value;S.hover=null;draw()});
+ $('hDb').addEventListener('change',e=>{S.db=+e.target.value;S.hover=null;draw()});
+ $('hThr').addEventListener('input',e=>{S.thr=+e.target.value;$('hThrV').textContent=S.thr;draw()});
+ A.addEventListener('click',e=>{const r=A.getBoundingClientRect(),{p,s}=geo.A;let x=Math.round((e.clientX-r.left-p)/s*2)/2,y=Math.round((e.clientY-r.top-p)/s*2)/2;
+  if(x<0||y<0||x>U||y>U)return;const i=S.pts.findIndex(q=>Math.hypot(q[0]-x,q[1]-y)<.3);if(i>=0)S.pts.splice(i,1);else if(S.pts.length<60)S.pts.push([x,y]);draw();});
+ function hov(e){const r=B.getBoundingClientRect(),{L,Rr,T,Bt}=geo.B,px=e.clientX-r.left,py=e.clientY-r.top;if(px<L||px>Rr||py<T||py>Bt){S.hover=null;draw();return}
+  const R=acc();let i=Math.round(((px-L)/(Rr-L)*180)/S.th);if(i>=R.nT)i=R.nT-1;const d=D-(py-T)/(Bt-T)*2*D,j=Math.round(d/S.db)+R.off;
+  S.hover={th:i*S.th,d:(j-R.off)*S.db,v:R.a[i*R.nD+j]};draw();}
+ B.addEventListener('pointermove',hov);B.addEventListener('pointerdown',hov);B.addEventListener('pointerleave',()=>{S.hover=null;draw()});
+ load('ex');onResize(A,draw);}
+
+/* ---------- worked example ---------- */
+{const P=[[1,3],[2,2],[3,1],[4,4]],TH=[0,45,90,135],dv=P.map(([x,y])=>TH.map(t=>x*Math.cos(t*Math.PI/180)+y*Math.sin(t*Math.PI/180)));
+ const rb=dv.map(r=>r.map(Math.round)),ds=[];rb.flat().forEach(v=>{if(!ds.includes(v))ds.push(v)});ds.sort((a,b)=>a-b);let k=0;
+ function render(){let h=tr('<tr><th>จุด</th>','<tr><th>Point</th>')+TH.map(t=>`<th>θ = ${t}°</th>`).join('')+'</tr>';
+  P.forEach((p,i)=>{h+=`<tr><td>(${p[0]}, ${p[1]})</td>`+TH.map((t,j)=>i<k?`<td>${fx(dv[i][j])} → ${rb[i][j]}</td>`:'<td class="hid">·</td>').join('')+'</tr>'});$('wT1').innerHTML=h;
+  const cnt=TH.map((t,j)=>ds.map(d=>rb.slice(0,k).filter(r=>r[j]===d).length));let mx=Math.max(...cnt.flat());
+  let g='<tr><th>θ \\ d</th>'+ds.map(d=>`<th>${d}</th>`).join('')+'</tr>';
+  TH.forEach((t,j)=>{g+=`<tr><th>${t}°</th>`+ds.map((d,q)=>{const v=cnt[j][q];const t=mx?v/mx:0,bg=k?`background:${cw(t)};color:${t>.2&&t<.8?'#000':'#fff'}`:'';return`<td class="${v&&v===mx&&k===4?'hi':''}" style="${bg}">${v}</td>`}).join('')+'</tr>'});$('wT2').innerHTML=g;
+  $('wInfo').textContent=k<4?tr(`ลงคะแนนแล้ว ${k} จาก 4 จุด`,`Votes cast for ${k} of 4 points`):tr(`ช่อง (45°, 3) ได้ ${mx} คะแนน → ตรวจพบเส้นตรง 1 เส้น`,`Cell (45°, 3) receives ${mx} votes → 1 line detected`);}
+ redraws.push(render);$('wNext').onclick=()=>{if(k<4)k++;render()};$('wAll').onclick=()=>{k=4;render()};$('wReset').onclick=()=>{k=0;render()};render();
+ document.querySelectorAll('#wPred button').forEach(b=>b.addEventListener('click',()=>{const ok=b.dataset.a==='1';$('wPredFb').className='fb '+(ok?'ok':'no');
+  $('wPredFb').textContent=ok?tr('ถูกต้อง: 3 จุดบนเส้น x + y = 4 ให้ d = 4/√2 ≈ 2.83 ที่ θ = 45° จึงตกช่อง d = 3','Correct: the 3 points on x + y = 4 give d = 4/√2 ≈ 2.83 at θ = 45°, which falls in cell d = 3'):tr('ยังไม่ถูก — กด "แสดงทั้งหมด" แล้วนับคะแนนในแต่ละช่องอีกครั้ง','Not yet — press "Show all" and count the votes in each cell again')}));}
+
+/* ---------- circle Hough ---------- */
+{const G=120,cx0=62,cy0=58,R0=26;const S={r:24,cov:240,noise:40,grad:false};let pts=[];
+ function gen(){const r=rng(11),p=[];for(let a=20;a<20+S.cov;a+=5){const f=a*Math.PI/180,j=()=>(r()-.5)*1.2;p.push({x:cx0+R0*Math.cos(f)+j(),y:cy0+R0*Math.sin(f)+j(),g:f+(r()-.5)*.12})}
+  const r2=rng(5);for(let i=0;i<S.noise;i++)p.push({x:4+r2()*(G-8),y:4+r2()*(G-8),g:r2()*6.283});pts=p;}
+ function vote(rad){const a=new Int32Array(G*G);let ops=0;for(const p of pts){if(S.grad){for(const s of[1,-1]){const A=Math.round(p.x-s*rad*Math.cos(p.g)),B=Math.round(p.y-s*rad*Math.sin(p.g));ops++;if(A>=0&&B>=0&&A<G&&B<G)a[B*G+A]++}}
+   else for(let k=0;k<180;k++){const f=k*2*Math.PI/180,A=Math.round(p.x-rad*Math.cos(f)),B=Math.round(p.y-rad*Math.sin(f));ops++;if(A>=0&&B>=0&&A<G&&B<G)a[B*G+A]++}}
+  let m=0,mi=0;for(let i=0;i<a.length;i++)if(a[i]>m){m=a[i];mi=i}return{a,m,ma:mi%G,mb:(mi/G)|0,ops}}
+ let curve=[];function sweep(){curve=[];for(let r=12;r<=50;r++)curve.push([r,vote(r).m])}
+ const off=document.createElement('canvas');off.width=G;off.height=G;
+ function draw(){const V=vote(S.r);
+  {const{c,w}=fit($('cA')),s=w/G;c.fillStyle='#000';c.fillRect(0,0,w,w);for(let k=0;k<=G;k+=20){dotted(c,k*s,0,k*s,w,'rgba(255,255,255,.18)');dotted(c,0,k*s,w,k*s,'rgba(255,255,255,.18)')}
+   pts.forEach(p=>dot(c,p.x*s,p.y*s,2,'#fff'));c.save();c.strokeStyle=C.amber;c.lineWidth=1.8;c.beginPath();c.arc(V.ma*s,V.mb*s,S.r*s,0,7);c.stroke();c.restore();
+   dot(c,V.ma*s,V.mb*s,3,C.amber);}
+  {const{c,w}=fit($('cB')),s=w/G,o=off.getContext('2d'),im=o.createImageData(G,G);
+   for(let i=0;i<G*G;i++){const q=cwRGB(V.m?V.a[i]/V.m:0);im.data[i*4]=q[0];im.data[i*4+1]=q[1];im.data[i*4+2]=q[2];im.data[i*4+3]=255}
+   o.putImageData(im,0,0);c.imageSmoothingEnabled=false;c.drawImage(off,0,0,w,w);
+   c.save();c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.arc(V.ma*s,V.mb*s,8,0,7);c.stroke();c.strokeStyle='#000';c.lineWidth=1.3;c.stroke();c.restore();text(c,`(a, b) = (${V.ma}, ${V.mb})`,8,16,'#fff',12);}
+  {const{c,w,h}=fit($('cC')),L=36,Rr=w-10,T=10,Bt=h-22,mx=Math.max(1,...curve.map(q=>q[1]));const X=r=>L+(Rr-L)*(r-12)/38,Y=v=>Bt-(Bt-T)*v/mx;
+   for(let r=15;r<=50;r+=5){dotted(c,X(r),T,X(r),Bt);text(c,String(r),X(r),h-6,C.txt,11,'center')}text(c,String(mx),L-6,T+8,C.txt,11,'right');text(c,'0',L-6,Bt,C.txt,11,'right');
+   stroke(c,c=>curve.forEach(([r,v],i)=>i?c.lineTo(X(r),Y(v)):c.moveTo(X(r),Y(v))),C.beam,1.8);
+   c.save();c.strokeStyle=C.amber;c.lineWidth=1.4;c.beginPath();c.moveTo(X(S.r),T);c.lineTo(X(S.r),Bt);c.stroke();c.restore();}
+  const nArc=pts.length-S.noise;
+  $('cRo').textContent=tr(`จุดขอบบนส่วนโค้ง ${nArc} จุด + จุดรบกวน ${S.noise} จุด · รัศมีจริง = ${R0} · จุดศูนย์กลางจริง = (${cx0}, ${cy0})\n`,`${nArc} arc edge points + ${S.noise} noise points · true radius = ${R0} · true center = (${cx0}, ${cy0})\n`)+
+   tr(`r = ${S.r}: คะแนนสูงสุด ${V.m} ที่ (a, b) = (${V.ma}, ${V.mb})\n`,`r = ${S.r}: maximum ${V.m} votes at (a, b) = (${V.ma}, ${V.mb})\n`)+
+   tr(`การลงคะแนนทั้งหมด ${V.ops.toLocaleString()} ครั้ง (${S.grad?'2 ครั้งต่อจุด ตามทิศเกรเดียนต์ทั้งสองทาง':'180 ครั้งต่อจุด รอบวงกลมทุก 2°'})`,`${V.ops.toLocaleString()} votes cast in total (${S.grad?'2 per point, both ways along the gradient':'180 per point, around the circle every 2°'})`);}
+ function upd(){S.r=+$('cR').value;S.cov=+$('cCov').value;S.noise=+$('cNoise').value;S.grad=$('cGrad').checked;$('cRV').textContent=S.r;$('cCovV').textContent=S.cov+'°';$('cNoiseV').textContent=S.noise;}
+ $('cR').addEventListener('input',()=>{upd();draw()});
+ ['cCov','cNoise'].forEach(id=>$(id).addEventListener('input',()=>{upd();gen();sweep();draw()}));
+ $('cGrad').addEventListener('change',()=>{upd();sweep();draw()});
+ upd();gen();sweep();onResize($('cA'),draw);}
+
+/* ---------- morphology grid ---------- */
+const SE={sq:[],cr:[[0,0],[1,0],[-1,0],[0,1],[0,-1]],h:[[-1,0],[0,0],[1,0]],v:[[0,-1],[0,0],[0,1]],sq5:[]};
+for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)SE.sq.push([x,y]);for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)SE.sq5.push([x,y]);
+function erodeB(g,W,H,se){const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let ok=1;for(const[dx,dy]of se){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H||!g[Y*W+X]){ok=0;break}}o[y*W+x]=ok}return o}
+function dilateB(g,W,H,se){const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(const[dx,dy]of se){const X=x-dx,Y=y-dy;if(X>=0&&Y>=0&&X<W&&Y<H&&g[Y*W+X]){v=1;break}}o[y*W+x]=v}return o}
+function morph(op,g,W,H,se){if(op==='erode')return erodeB(g,W,H,se);if(op==='dilate')return dilateB(g,W,H,se);if(op==='open')return dilateB(erodeB(g,W,H,se),W,H,se);
+ if(op==='close')return erodeB(dilateB(g,W,H,se),W,H,se);const d=dilateB(g,W,H,se),e=erodeB(g,W,H,se);return d.map((v,i)=>v&&!e[i]?1:0)}
+{const W=18,H=12,pre=['..................','..########........','..########.....#..','..########........','..###..###...####.','..###..###...####.','..#########..####.','..########...####.','..########...####.','.............####.','.....#............','..................'];
+ let g=new Uint8Array(W*H),op='erode',se='sq',hov=-1,paint=null;const names={get erode(){return tr('การกร่อน I ⊖ E','erosion I ⊖ E')},get dilate(){return tr('การพองตัว I ⊕ E','dilation I ⊕ E')},get open(){return tr('การเปิด (กร่อน → พองตัว)','opening (erosion → dilation)')},get close(){return tr('การปิด (พองตัว → กร่อน)','closing (dilation → erosion)')},get grad(){return tr('เกรเดียนต์ (พองตัว − กร่อน)','gradient (dilation − erosion)')}};
+ function preset(){pre.forEach((r,y)=>[...r].forEach((ch,x)=>g[y*W+x]=ch==='#'?1:0))}
+ function grid(cv,arr,base,mark){const{c,w,h}=fit(cv),s=w/W;c.fillStyle='#3A3A3A';c.fillRect(0,0,w,h);for(let i=0;i<W*H;i++){const x=i%W,y=(i/W)|0;
+   c.fillStyle=arr[i]?'#F2F2F2':'#000';c.fillRect(x*s+.5,y*s+.5,s-1,s-1);
+   if(base&&arr[i]!==base[i]){c.strokeStyle=C.amber;c.lineWidth=3;c.strokeRect(x*s+2.5,y*s+2.5,s-5,s-5)}}
+  if(mark)mark(c,s);return s}
+ function draw(){const r=morph(op,g,W,H,SE[se]),rr=morph(op,r,W,H,SE[se]);
+  grid($('mA'),g,null,(c,s)=>{if(hov<0)return;const x=hov%W,y=(hov/W)|0;c.save();c.strokeStyle=C.pivot;c.lineWidth=3.5;
+   const fp=(op==='dilate')?SE[se].map(([a,b])=>[-a,-b]):SE[se];fp.forEach(([dx,dy])=>hrect(c,(x+dx)*s+2,(y+dy)*s+2,s-4,s-4,C.pivot,3));c.restore()});
+  grid($('mB'),r,g,(c,s)=>{if(hov<0)return;const x=hov%W,y=(hov/W)|0;hrect(c,x*s+2,y*s+2,s-4,s-4,C.pivot,3)});
+  $('mBcap').textContent=tr('ผลลัพธ์: ','Result: ')+names[op];
+  const n0=g.reduce((a,b)=>a+b,0),n1=r.reduce((a,b)=>a+b,0);let add=0,rem=0;r.forEach((v,i)=>{if(v&&!g[i])add++;if(!v&&g[i])rem++});const rep=rr.reduce((a,v,i)=>a+(v!==r[i]),0);
+  let t=tr(`พิกเซลพื้นหน้า: ภาพเดิม ${n0} → ผลลัพธ์ ${n1}  (เพิ่ม ${add}, ลบ ${rem})\nทำ${names[op].split(' ')[0]}ซ้ำกับผลลัพธ์อีกครั้ง: เปลี่ยน ${rep} พิกเซล${(op==='open'||op==='close')?'  ← Idempotent':''}`,`Foreground pixels: original ${n0} → result ${n1}  (added ${add}, removed ${rem})\nRepeating the ${names[op].split(' ')[0]} on the result changes ${rep} pixels${(op==='open'||op==='close')?'  ← idempotent':''}`);
+  if(hov>=0){const x=hov%W,y=(hov/W)|0,fp=SE[se].map(([dx,dy])=>{const X=x+dx,Y=y+dy;return X>=0&&Y>=0&&X<W&&Y<H?g[Y*W+X]:0});
+   if(op==='erode')t+=tr(`\nพิกเซล (${x}, ${y}): SE ครอบพื้นหน้า ${fp.reduce((a,b)=>a+b,0)}/${fp.length} ช่อง → ${fp.every(v=>v)?'อยู่ภายในทั้งหมด จึงได้ 1':'ไม่อยู่ภายในทั้งหมด จึงได้ 0'}`,`\nPixel (${x}, ${y}): the SE covers foreground in ${fp.reduce((a,b)=>a+b,0)}/${fp.length} cells → ${fp.every(v=>v)?'fully inside, so 1':'not fully inside, so 0'}`);
+   else if(op==='dilate')t+=tr(`\nพิกเซล (${x}, ${y}): SE แตะพื้นหน้า ${fp.reduce((a,b)=>a+b,0)} ช่อง → ${fp.some(v=>v)?'แตะ จึงได้ 1':'ไม่แตะ จึงได้ 0'}`,`\nPixel (${x}, ${y}): the SE touches ${fp.reduce((a,b)=>a+b,0)} foreground cells → ${fp.some(v=>v)?'touches, so 1':'no contact, so 0'}`);
+   else t+=tr(`\nพิกเซล (${x}, ${y}): ผลลัพธ์ = ${r[hov]}`,`\nPixel (${x}, ${y}): result = ${r[hov]}`);}
+  $('mRo').textContent=t;}
+ const A=$('mA'),B=$('mB');
+ function cell(cv,e){const r=cv.getBoundingClientRect(),s=r.width/W,x=Math.floor((e.clientX-r.left)/s),y=Math.floor((e.clientY-r.top)/s);return x>=0&&y>=0&&x<W&&y<H?y*W+x:-1}
+ A.addEventListener('pointerdown',e=>{const i=cell(A,e);if(i<0)return;paint=g[i]?0:1;g[i]=paint;A.setPointerCapture(e.pointerId);draw()});
+ A.addEventListener('pointermove',e=>{const i=cell(A,e);if(paint!==null&&i>=0&&g[i]!==paint){g[i]=paint;draw()}});
+ A.addEventListener('pointerup',()=>paint=null);
+ B.addEventListener('pointermove',e=>{const i=cell(B,e);if(i!==hov){hov=i;draw()}});B.addEventListener('pointerdown',e=>{hov=cell(B,e);draw()});B.addEventListener('pointerleave',()=>{hov=-1;draw()});
+ seg([...document.querySelectorAll('#mOps button')],'op',v=>{op=v;draw()});
+ $('mSe').addEventListener('change',e=>{se=e.target.value;draw()});$('mPreset').onclick=()=>{preset();draw()};$('mClear').onclick=()=>{g.fill(0);draw()};
+ $('mApply').onclick=()=>{g=morph(op,g,W,H,SE[se]);draw()};preset();onResize(A,draw);}
+
+/* ---------- 1D row exercise ---------- */
+{const row=[0,1,1,1,0,1,0,1,1,0],se=[[-1,0],[0,0],[1,0]];const E=[...erodeB(row,10,1,se)],O=[...morph('open',row,10,1,se)];
+ $('rowIn').innerHTML=row.map(v=>`<span class="${v?'one':''}">${v}</span>`).join('');
+ function mk(id,ans,fb,chk){const st=Array(10).fill(0),box=$(id);
+  function r(){box.innerHTML=st.map((v,i)=>tr(`<button data-i="${i}" class="${v?'one':''}" aria-label="ตำแหน่ง ${i+1}">${v}</button>`,`<button data-i="${i}" class="${v?'one':''}" aria-label="position ${i+1}">${v}</button>`)).join('')}
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[b.dataset.i]^=1;r();$(fb).textContent=''});
+  $(chk).onclick=()=>{const bad=st.map((v,i)=>v!==ans[i]);r();[...box.children].forEach((b,i)=>b.classList.toggle('bad',bad[i]));const n=bad.filter(Boolean).length;
+   $(fb).className='fb '+(n?'no':'ok');$(fb).textContent=n?tr(`ผิด ${n} ตำแหน่ง (กรอบ${C.nm.pro})`,`${n} wrong (${C.nm.pro} frame)`):tr('ถูกต้อง: ','Correct: ')+ans.join(' ')};r()}
+ mk('rowE',E,'rowEFb','rowEChk');mk('rowO',O,'rowOFb','rowOChk');}
+
+/* ---------- top-hat / black-hat profile ---------- */
+{const N=240,r=rng(3),widths=[3,5,4,6,3,8,4,5,3,6],f=new Float64Array(N),gt=new Uint8Array(N);
+ for(let x=0;x<N;x++)f[x]=205-.5*x+(r()-.5)*8;widths.forEach((w,k)=>{const s=12+k*23;for(let x=s;x<s+w;x++){f[x]-=75;gt[x]=1}});
+ for(let x=0;x<N;x++)f[x]=Math.round(Math.max(0,Math.min(255,f[x])));
+ function slide(a,k,fn){const h=k>>1,o=new Float64Array(N);for(let x=0;x<N;x++){let v=a[x];for(let d=-h;d<=h;d++){const i=Math.min(N-1,Math.max(0,x+d));v=fn(v,a[i])}o[x]=v}return o}
+ function otsu(v){const h=new Array(256).fill(0);v.forEach(x=>h[Math.max(0,Math.min(255,Math.round(x)))]++);const n=v.length;let sum=0;h.forEach((c,i)=>sum+=i*c);
+  let sB=0,wB=0,best=-1,t=0;for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)**2;if(b>best){best=b;t=i}}return t}
+ function score(det){let tp=0,fp=0,fn=0;for(let x=0;x<N;x++){if(det[x]&&gt[x])tp++;else if(det[x])fp++;else if(gt[x])fn++}return{tp,fp,fn}}
+ function plot(cv,series,thr,det,ymax){const{c,w,h}=fit(cv),L=34,R=w-8,T=8,B=h-24,X=x=>L+(R-L)*x/(N-1),Y=v=>B-(B-T)*v/ymax;
+  for(let v=0;v<=ymax;v+=50){dotted(c,L,Y(v),R,Y(v));text(c,String(v),L-6,Y(v)+4,C.txt,10,'right')}
+  series.forEach(([a,col,dash])=>{c.save();if(dash)c.setLineDash([4,4]);stroke(c,c=>{for(let x=0;x<N;x++)x?c.lineTo(X(x),Y(a[x])):c.moveTo(X(x),Y(a[x]))},col,dash?1.1:1.6,!dash);c.restore()});
+  c.save();c.strokeStyle=C.amber;c.lineWidth=1.3;c.beginPath();c.moveTo(L,Y(thr));c.lineTo(R,Y(thr));c.stroke();c.restore();text(c,'T = '+thr,R-4,Y(thr)-5,C.amber,11,'right');
+  for(let x=0;x<N;x++){if(gt[x]){c.fillStyle=ca('field',.7);c.fillRect(X(x)-1,B+6,Math.max(2,(R-L)/N),5)}if(det[x]){c.fillStyle=C.amber;c.fillRect(X(x)-1,B+13,Math.max(2,(R-L)/N),5)}}}
+ function draw(){const k=+$('tK').value;$('tKV').textContent=k+' px';const cl=slide(slide(f,k,Math.max),k,Math.min),bh=cl.map((v,i)=>v-f[i]);
+  const T1=otsu([...f]),d1=[...f].map(v=>v<=T1?1:0),T2=otsu([...bh]),d2=bh.map(v=>v>T2?1:0),s1=score(d1),s2=score([...d2]);
+  plot($('tA'),[[f,C.beam],[cl,ca('ink',.7),1]],T1,d1,250);plot($('tB'),[[bh,C.beam]],T2,d2,100);
+  const tot=gt.reduce((a,b)=>a+b,0);
+  $('tRo').textContent=tr(`พิกเซลเส้นอักษรจริง ${tot} จาก ${N}\nโอสึบน f:          T = ${T1}  ตรวจถูก (TP) ${s1.tp}/${tot}  ทายเกิน (FP) ${s1.fp}  พลาด (FN) ${s1.fn}\nโอสึบน Black-Hat:  T = ${T2}  ตรวจถูก (TP) ${s2.tp}/${tot}  ทายเกิน (FP) ${s2.fp}  พลาด (FN) ${s2.fn}`,`True stroke pixels: ${tot} of ${N}\nOtsu on f:          T = ${T1}  correct (TP) ${s1.tp}/${tot}  extra (FP) ${s1.fp}  missed (FN) ${s1.fn}\nOtsu on black-hat:  T = ${T2}  correct (TP) ${s2.tp}/${tot}  extra (FP) ${s2.fp}  missed (FN) ${s2.fn}`);}
+ $('tK').addEventListener('input',draw);onResize($('tA'),draw);}
+
+/* ---------- granulometry ---------- */
+{const W=150,H=100,img=new Uint8Array(W*H),sizes=[1,1,1,1,1,2,2,2,2,3,3,3,5,5,7],r=rng(21),placed=[];
+ sizes.slice().sort((a,b)=>b-a).forEach(R=>{for(let t=0;t<800;t++){const x=R+1+Math.floor(r()*(W-2*R-2)),y=R+1+Math.floor(r()*(H-2*R-2));
+  if(placed.every(p=>Math.max(Math.abs(p[0]-x),Math.abs(p[1]-y))>p[2]+R+2)){placed.push([x,y,R]);for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++)img[(y+dy)*W+x+dx]=1;break}}});
+ function pass(a,R,horiz,isMin){const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=isMin?1:0;
+   for(let d=-R;d<=R;d++){const X=horiz?x+d:x,Y=horiz?y:y+d;const u=(X<0||Y<0||X>=W||Y>=H)?0:a[Y*W+X];if(isMin&&!u){v=0;break}if(!isMin&&u){v=1;break}}o[y*W+x]=v}return o}
+ const cache={0:img};const opened=R=>cache[R]||(cache[R]=pass(pass(pass(pass(img,R,true,true),R,false,true),R,true,false),R,false,false));const area=a=>a.reduce((s,v)=>s+v,0);
+ let areas=null;
+ function draw(){if(!areas)areas=Array.from({length:11},(_,R)=>area(opened(R)));const R=+$('gR').value;$('gRV').textContent=`${R} (${2*R+1}×${2*R+1})`;const o=opened(R);
+  const{c,w,h}=fit($('gA')),s=w/W;c.fillStyle='#000';c.fillRect(0,0,w,h);for(let i=0;i<W*H;i++){if(!img[i])continue;const x=i%W,y=(i/W)|0;c.fillStyle=o[i]?'#fff':'#5A5A5A';c.fillRect(x*s,y*s,s+.3,s+.3)}
+  const spec=Array.from({length:10},(_,k)=>areas[k]-areas[k+1]),mx=Math.max(...spec,1);
+  $('gBars').innerHTML=spec.map((v,k)=>`<div class="${k===R?'cur':''}"><span>R = ${k}</span><span><i style="width:${100*v/mx}%"></i></span><span>${v}</span></div>`).join('');
+  const objs=placed.filter(p=>p[2]>=R).length;
+  $('gRo').textContent=tr(`พื้นที่หลังการเปิดด้วย SE ขนาด ${2*R+1}×${2*R+1}: ${areas[R]} px จาก ${areas[0]} px (${fx(100*areas[R]/areas[0],1)}%)\nเม็ดที่คงอยู่ ${objs} จาก ${placed.length} เม็ด (เม็ดขนาด R ≥ ${R})`,`Area after opening with a ${2*R+1}×${2*R+1} SE: ${areas[R]} px of ${areas[0]} px (${fx(100*areas[R]/areas[0],1)}%)\nGrains remaining: ${objs} of ${placed.length} (grains of size R ≥ ${R})`);}
+ $('gR').addEventListener('input',draw);onResize($('gA'),draw);}
+
+/* ---------- two-pass labeling ---------- */
+{const W=12,H=9,pre=['............','.##...##....','.##...##..#.','.##...##...#','.#######....','............','.#....##....','..#...##..#.','............'];
+ let g=new Uint8Array(W*H),conn=4,steps=[],k=0,phase=1,timer=null;pre.forEach((r,y)=>[...r].forEach((ch,x)=>g[y*W+x]=ch==='#'?1:0));
+ function nb(x,y){const o=[[0,-1],[-1,0]];if(conn===8)o.unshift([-1,-1]),o.push([1,-1]);return o.map(([dx,dy])=>[x+dx,y+dy]).filter(([X,Y])=>X>=0&&Y>=0&&X<W&&Y<H)}
+ function run(){const lab=new Int32Array(W*H),par=[0];const find=a=>{while(par[a]!==a)a=par[a]=par[par[a]];return a};let next=1;steps=[];const eq=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!g[i])continue;const ns=nb(x,y),ls=[...new Set(ns.map(([X,Y])=>lab[Y*W+X]).filter(v=>v))];let msg;
+   if(!ls.length){lab[i]=next;par[next]=next;msg=tr(`(${x}, ${y}): ไม่มีเพื่อนบ้านที่มีป้าย → สร้างป้ายใหม่ ${next}`,`(${x}, ${y}): no labeled neighbor → new label ${next}`);next++}
+   else{const m=Math.min(...ls);lab[i]=m;msg=tr(`(${x}, ${y}): เพื่อนบ้านมีป้าย {${ls.join(', ')}} → ใช้ ${m}`,`(${x}, ${y}): neighbor labels {${ls.join(', ')}} → use ${m}`);
+    if(ls.length>1){ls.forEach(l=>{const a=find(l),b=find(m);if(a!==b)par[Math.max(a,b)]=Math.min(a,b)});const pr=ls.filter(l=>l!==m).map(l=>`${m} ≡ ${l}`);pr.forEach(p=>{if(!eq.includes(p))eq.push(p)});msg+=tr(` และบันทึก ${pr.join(', ')}`,` and record ${pr.join(', ')}`)}}
+   steps.push({i,lab:lab.slice(),msg,eq:eq.slice(),ns})}
+  const roots=[...new Set([...Array(next).keys()].slice(1).map(find))].sort((a,b)=>a-b),map={};roots.forEach((r,q)=>map[r]=q+1);
+  const fin=lab.map(v=>v?map[find(v)]:0);return{fin,n:roots.length,prov:next-1,par:[...Array(next).keys()].slice(1).map(l=>`${l}→${map[find(l)]}`),eq}}
+ function count(cn){const s=conn;conn=cn;const r=run();conn=s;return r.n}
+ function draw(){const R=run(),{c,w,h}=fit($('lA')),s=w/W,st=steps[Math.min(k,steps.length)-1];c.fillStyle='#3A3A3A';c.fillRect(0,0,w,h);
+  const labs=phase===2?R.fin:(st?st.lab:new Int32Array(W*H));
+  for(let i=0;i<W*H;i++){const x=i%W,y=(i/W)|0;if(g[i]){const L=labs[i];c.fillStyle=L?'#F2F2F2':'#8A8A8A';c.fillRect(x*s+.5,y*s+.5,s-1,s-1);
+    if(L)text(c,String(L),x*s+s/2,y*s+s/2+1,'#000',Math.max(10,s*.42),'center','middle')}else{c.fillStyle='#000';c.fillRect(x*s+.5,y*s+.5,s-1,s-1)}}
+  if(phase===1&&st&&k<=steps.length){const x=st.i%W,y=(st.i/W)|0;hrect(c,x*s+2,y*s+2,s-4,s-4,C.pivot,3.5);c.save();
+   c.setLineDash([3,3]);c.lineWidth=1.4;c.strokeStyle=C.amber;st.ns.forEach(([X,Y])=>c.strokeRect(X*s+3,Y*s+3,s-6,s-6));c.restore()}
+  $('lLog').textContent=phase===2?tr(`รอบที่ 2: แทนป้ายชั่วคราวด้วยตัวแทนของกลุ่ม\n${R.par.join('  ')}`,`Pass 2: replace provisional labels with class representatives\n${R.par.join('  ')}`):(st?tr(`รอบที่ 1 · ขั้นที่ ${k}/${steps.length}\n${st.msg}\nความสมมูลที่บันทึก: ${st.eq.length?st.eq.join(', '):'—'}`,`Pass 1 · step ${k}/${steps.length}\n${st.msg}\nRecorded equivalences: ${st.eq.length?st.eq.join(', '):'—'}`):tr('กด "ขั้นถัดไป" เพื่อเริ่มสแกนแบบแรสเตอร์','Press "Next step" to start the raster scan'));
+  $('lRo').textContent=tr(`ป้ายชั่วคราว ${R.prov} ป้าย · ความสมมูล ${R.eq.length} คู่ · ผลลัพธ์แบบ ${conn} ทิศ: ${R.n} วัตถุ\nเปรียบเทียบ: 4 ทิศ = ${count(4)} วัตถุ · 8 ทิศ = ${count(8)} วัตถุ`,`${R.prov} provisional labels · ${R.eq.length} equivalences · ${conn}-connectivity result: ${R.n} objects\nComparison: 4-connectivity = ${count(4)} objects · 8-connectivity = ${count(8)} objects`);}
+ function stop(){clearInterval(timer);timer=null;$('lPlay').textContent=tr('เล่น','Play')}
+ seg([...document.querySelectorAll('[data-conn]')],'conn',v=>{conn=+v;k=0;phase=1;stop();draw()});
+ $('lNext').onclick=()=>{if(phase===2)return;if(k<steps.length)k++;draw()};$('lPrev').onclick=()=>{if(phase===2){phase=1}else if(k>0)k--;draw()};
+ $('lEnd1').onclick=()=>{stop();phase=1;run();k=steps.length;draw()};$('lPass2').onclick=()=>{stop();phase=2;draw()};
+ $('lPlay').onclick=()=>{if(timer){stop();return}phase=1;if(k>=steps.length)k=0;$('lPlay').textContent=tr('หยุด','Pause');timer=setInterval(()=>{if(k>=steps.length){stop();return}k++;draw()},RM?50:420)};
+ $('lPreset').onclick=()=>{stop();pre.forEach((r,y)=>[...r].forEach((ch,x)=>g[y*W+x]=ch==='#'?1:0));k=0;phase=1;draw()};
+ $('lA').addEventListener('click',e=>{const r=$('lA').getBoundingClientRect(),s=r.width/W,x=Math.floor((e.clientX-r.left)/s),y=Math.floor((e.clientY-r.top)/s);if(x<0||y<0||x>=W||y>=H)return;g[y*W+x]^=1;stop();k=0;phase=1;draw()});
+ run();onResize($('lA'),draw);redraws.push(()=>{if(!timer)$('lPlay').textContent=tr('เล่น','Play')});}
+
+/* ---------- contour retrieval modes ---------- */
+{const svg=$('retSvg');const sc=[
+  {id:'A',d:'M90,115 m-55,0 a55,55 0 1,0 110,0 a55,55 0 1,0 -110,0',lv:0,par:null,get lab(){return tr('เหรียญ','coin')}},
+  {id:'B',d:'M215,115 m-50,0 a50,50 0 1,0 100,0 a50,50 0 1,0 -100,0',lv:0,par:null,get lab(){return tr('แหวนรอง (ขอบนอก)','washer (outer border)')}},
+  {id:'B1',d:'M215,115 m-22,0 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0',lv:1,par:'B',get lab(){return tr('รูของแหวนรอง','washer hole')}},
+  {id:'C',d:'M290,45 h112 v140 h-112 z',lv:0,par:null,get lab(){return tr('กรอบ (ขอบนอก)','frame (outer border)')}},
+  {id:'C1',d:'M310,68 h72 v94 h-72 z',lv:1,par:'C',get lab(){return tr('รูของกรอบ','frame hole')}},
+  {id:'C2',d:'M346,115 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0',lv:2,par:'C1',get lab(){return tr('จุดภายในรู','dot inside the hole')}}];
+ const fill='M90,115 m-55,0 a55,55 0 1,0 110,0 a55,55 0 1,0 -110,0 M215,115 m-50,0 a50,50 0 1,0 100,0 a50,50 0 1,0 -100,0 M215,115 m-22,0 a22,22 0 1,1 44,0 a22,22 0 1,1 -44,0 M290,45 h112 v140 h-112 z M310,68 v94 h72 v-94 z M346,115 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0';
+ let cur='ext';function show(mode){cur=mode;let keep,lvl;if(mode==='ext'){keep=sc.filter(s=>s.lv===0);lvl=s=>0}
+  else if(mode==='ccomp'){keep=sc;lvl=s=>s.lv%2}else{keep=sc;lvl=s=>s.lv}
+  svg.innerHTML=`<rect width="420" height="230" fill="#000"/><path d="${fill}" fill="#E6E6E6" fill-rule="evenodd"/>`+keep.map(s=>`<path d="${s.d}" fill="none" stroke="#000" stroke-width="7"/><path d="${s.d}" fill="none" stroke="${lvl(s)%2?C.amber:C.beam}" stroke-width="3.5"/>`).join('');
+  const rows=keep.map(s=>{const p=mode==='ext'?'—':mode==='ccomp'?(s.lv%2?s.par:(s.lv===2?tr('— (ย้ายขึ้นระดับบนสุด)','— (moved to top level)'):'—')):(s.par||'—');return tr(`${s.id.padEnd(3)} ระดับ ${lvl(s)}  Parent = ${p.padEnd(3)}  ${s.lab}`,`${s.id.padEnd(3)} level ${lvl(s)}  Parent = ${p.padEnd(3)}  ${s.lab}`)});
+  $('retRo').textContent=tr(`${mode==='ext'?'RETR_EXTERNAL':mode==='ccomp'?'RETR_CCOMP':'RETR_TREE'} คืน ${keep.length} เส้นขอบเขต\n`,`${mode==='ext'?'RETR_EXTERNAL':mode==='ccomp'?'RETR_CCOMP':'RETR_TREE'} returns ${keep.length} contours\n`)+rows.join('\n')+
+   (mode==='ext'?tr('\nใช้นับวัตถุ — แยกเหรียญจากแหวนรองไม่ได้เพราะไม่มีขอบของรู','\nUsed for counting objects — cannot tell a coin from a washer because hole borders are not returned'):mode==='ccomp'?tr(`\nสองระดับ: ขอบนอก (${C.nm.field}) และขอบของรู (${C.nm.pro}) — แหวนรองมีลูก เหรียญไม่มี`,`\nTwo levels: outer borders (${C.nm.field}) and hole borders (${C.nm.pro}) — the washer has a child, the coin does not`):tr('\nต้นไม้การซ้อนทั้งหมด — ใช้วิเคราะห์โครงสร้างเอกสาร','\nThe full nesting tree — used for document structure analysis'));}
+ seg([...document.querySelectorAll('[data-ret]')],'ret',show);show('ext');redraws.push(()=>show(cur));}
+
+/* ---------- contour tracing utilities ---------- */
+const DX=[1,1,0,-1,-1,-1,0,1],DY=[0,1,1,1,0,-1,-1,-1];
+function trace(f,sx,sy){const out=[[sx,sy]];let x=sx,y=sy,d=0,first=-1;
+ for(let it=0;it<200000;it++){const st=d%2?(d+6)%8:(d+7)%8;let nd=-1;for(let k=0;k<8;k++){const q=(st+k)%8;if(f(x+DX[q],y+DY[q])){nd=q;break}}
+  if(nd<0)break;if(x===sx&&y===sy){if(first<0)first=nd;else if(nd===first)break}x+=DX[nd];y+=DY[nd];d=nd;out.push([x,y])}
+ if(out.length>1){const l=out[out.length-1];if(l[0]===sx&&l[1]===sy)out.pop()}return out}
+function polyA(p){let a=0;for(let i=0;i<p.length;i++){const[x1,y1]=p[i],[x2,y2]=p[(i+1)%p.length];a+=x1*y2-x2*y1}return Math.abs(a)/2}
+function polyP(p){if(p.length<2)return 0;let s=0;for(let i=0;i<p.length;i++){const[x1,y1]=p[i],[x2,y2]=p[(i+1)%p.length];s+=Math.hypot(x2-x1,y2-y1)}return s}
+function hull(p){const q=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
+ for(const v of q){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],v)<=0)lo.pop();lo.push(v)}for(const v of q.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],v)<=0)up.pop();up.push(v)}
+ return lo.slice(0,-1).concat(up.slice(0,-1))}
+function measure(f,sx,sy){const ct=trace(f,sx,sy),A=polyA(ct),P=polyP(ct),h=hull(ct),Ah=polyA(h);return{ct,hl:h,A,P,circ:P?4*Math.PI*A/(P*P):0,sol:Ah?A/Ah:0}}
+
+/* ---------- shape lab ---------- */
+{let shape='circle';
+ function inside(sh,x,y,s){switch(sh){case'circle':return x*x+y*y<=s*s;case'square':{const a=s*.886;return Math.abs(x)<=a&&Math.abs(y)<=a}
+  case'rect':{const a=s*1.25;return Math.abs(x)<=a&&Math.abs(y)<=a/2}case'ellipse':return(x/s)**2+(y/(s*.6))**2<=1;
+  case'star':{const ang=Math.atan2(y,x)+Math.PI/2,r=Math.hypot(x,y),k=((ang%(2*Math.PI/5))+2*Math.PI/5)%(2*Math.PI/5)/(2*Math.PI/5);
+    const ro=s,ri=s*.38,t=k<.5?k*2:(1-k)*2;const a1=0,a2=Math.PI/5;const th=t*a2;const P1=[ro,0],P2=[ri*Math.cos(a2),ri*Math.sin(a2)];
+    const lim=(P1[0]*P2[1]-P1[1]*P2[0])/((P2[1]-P1[1])*Math.cos(th)-(P2[0]-P1[0])*Math.sin(th));return r<=Math.abs(lim)}
+  case'coins':{const q=s*.55;return(x-q)**2+y*y<=q*q||(x+q)**2+y*y<=q*q}case'ring':return x*x+y*y<=s*s&&x*x+y*y>(s*.5)**2}}
+ function raster(sh,s){const G=Math.ceil(2.7*s)+6,c=(G-1)/2,m=new Uint8Array(G*G);for(let y=0;y<G;y++)for(let x=0;x<G;x++)m[y*G+x]=inside(sh,x-c,y-c,s)?1:0;return{G,m}}
+ function stats(sh,s){const{G,m}=raster(sh,s),f=(x,y)=>x>=0&&y>=0&&x<G&&y<G&&m[y*G+x]===1;let sx=-1,sy=0;for(let i=0;i<G*G;i++)if(m[i]){sx=i%G;sy=(i/G)|0;break}
+  if(sx<0)return null;const M=measure(f,sx,sy);let m00=0,m10=0,m01=0,x0=G,x1=0,y0=G,y1=0;for(let i=0;i<G*G;i++)if(m[i]){const x=i%G,y=(i/G)|0;m00++;m10+=x;m01+=y;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  let holes=0;{const bg=new Uint8Array(G*G);for(let i=0;i<G*G;i++)if(!m[i]&&!bg[i]){let edge=false;const st=[i];bg[i]=1;while(st.length){const j=st.pop(),x=j%G,y=(j/G)|0;if(!x||!y||x===G-1||y===G-1)edge=true;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=G||Y>=G)continue;const q=Y*G+X;if(!m[q]&&!bg[q]){bg[q]=1;st.push(q)}}}if(!edge)holes++}}
+  return{G,m,...M,m00,cx:m10/m00,cy:m01/m00,w:x1-x0+1,h:y1-y0+1,x0,y0,holes}}
+ function draw(){const s=+$('sS').value;$('sSV').textContent=s;const S=stats(shape,s),hi=stats(shape,120);const kc=+$('kC').value,ks=+$('kS').value;$('kCV').textContent=fx(kc,2);$('kSV').textContent=fx(ks,2);
+  const{c,w}=fit($('sA'));if(!S)return;const px=w/S.G,P=([x,y])=>[(x+.5)*px,(y+.5)*px];c.fillStyle='#000';c.fillRect(0,0,w,w);
+  for(let i=0;i<S.G*S.G;i++)if(S.m[i]){c.fillStyle='#B8B8B8';c.fillRect((i%S.G)*px+.5,((i/S.G)|0)*px+.5,px-1,px-1)}
+  c.save();c.setLineDash([5,4]);c.strokeStyle=C.pivot;c.lineWidth=1.8;c.beginPath();S.hl.forEach((p,i)=>{const[a,b]=P(p);i?c.lineTo(a,b):c.moveTo(a,b)});c.closePath();c.stroke();c.restore();
+  const pth=c=>{S.ct.forEach((p,i)=>{const[a,b]=P(p);i?c.lineTo(a,b):c.moveTo(a,b)});c.closePath()};const g0=C.glow;C.glow=false;stroke(c,pth,'#000',3.2);C.glow=g0;stroke(c,pth,C.beam,1.8);
+  c.save();c.strokeStyle=C.amber;c.lineWidth=1.6;c.strokeRect(S.x0*px,S.y0*px,S.w*px,S.h*px);c.restore();
+  const[cx,cy]=P([S.cx,S.cy]);c.save();c.strokeStyle=C.amber;c.lineWidth=1.5;c.beginPath();c.moveTo(cx-7,cy);c.lineTo(cx+7,cy);c.moveTo(cx,cy-7);c.lineTo(cx,cy+7);c.stroke();c.restore();
+  const okA=!$('kA').checked||(S.A>180&&S.A<220),pass=S.circ>kc&&S.circ<1.05&&S.sol>ks&&okA;
+  $('sRo').textContent=tr(`จากเส้นขอบเขตแบบพิกเซล (ขนาด ${s} px):\n  พื้นที่ A       = ${fx(S.A,1)} px²   (m₀₀ นับพิกเซล = ${S.m00})\n  เส้นรอบรูป P    = ${fx(S.P,2)} px\n  ความกลม 4πA/P²  = ${fx(S.circ,3)}\n  ความทึบ A/Ahull = ${fx(S.sol,3)}\n  สัดส่วนภาพ w/h  = ${S.w}/${S.h} = ${fx(S.w/S.h,2)}\n  จุดศูนย์กลางมวล = (${fx(S.cx-(S.G-1)/2,2)}, ${fx(S.cy-(S.G-1)/2,2)}) เทียบกับศูนย์กลางภาพ\n  รูภายใน (จากลำดับชั้น) = ${S.holes}\nที่ความละเอียดสูง (ขนาด 120 px): ความกลม ${fx(hi.circ,3)} · ความทึบ ${fx(hi.sol,3)}`,`From the pixel contour (size ${s} px):\n  area A          = ${fx(S.A,1)} px²   (m₀₀ pixel count = ${S.m00})\n  perimeter P     = ${fx(S.P,2)} px\n  circularity     = ${fx(S.circ,3)}\n  solidity        = ${fx(S.sol,3)}\n  aspect w/h      = ${S.w}/${S.h} = ${fx(S.w/S.h,2)}\n  centroid        = (${fx(S.cx-(S.G-1)/2,2)}, ${fx(S.cy-(S.G-1)/2,2)}) relative to the image center\n  holes (from hierarchy) = ${S.holes}\nAt high resolution (size 120 px): circularity ${fx(hi.circ,3)} · solidity ${fx(hi.sol,3)}`);
+  $('sVer').textContent=(pass?tr('รับชิ้นงาน','Accept'):tr('ปฏิเสธชิ้นงาน','Reject'))+tr(`  ·  ความกลม ${fx(S.circ,2)} · ความทึบ ${fx(S.sol,2)} · พื้นที่ ${fx(S.A,0)}`,`  ·  circularity ${fx(S.circ,2)} · solidity ${fx(S.sol,2)} · area ${fx(S.A,0)}`);}
+ seg([...document.querySelectorAll('[data-sh]')],'sh',v=>{shape=v;draw()});['sS','kC','kS'].forEach(id=>$(id).addEventListener('input',draw));$('kA').addEventListener('change',draw);onResize($('sA'),draw);}
+
+/* ---------- pipeline ---------- */
+{const W=260,H=170,coins=[[40,45,16],[95,40,13],[150,52,18],[212,45,12],[52,118,14],[108,120,17],[139,120,14],[205,118,15],[240,150,9]];
+ const r=rng(99),gray=new Float64Array(W*H);
+ const gauss=()=>{let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=55+45*x/W+10*y/H;for(const[a,b,R]of coins){const d=Math.hypot(x-a,y-b);if(d<=R)v=178+18*(1-d/R)}if(Math.hypot(x-155,y-48)<=2.5)v=95;gray[y*W+x]=v+gauss()*7}
+ for(let k=0;k<22;k++){const x=2+Math.floor(r()*(W-5)),y=2+Math.floor(r()*(H-5));for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++)gray[(y+dy)*W+x+dx]=250}
+ for(let i=0;i<W*H;i++)gray[i]=Math.max(0,Math.min(255,Math.round(gray[i])));
+ const stagesF=()=>[['gray',tr('ระดับเทา','Grayscale')],['blur',tr('เบลอเกาส์เซียน 5×5','Gaussian blur 5×5')],['otsu',tr('ค่าขีดแบ่งโอสึ','Otsu threshold')],['open',tr('เปิด','Open')],['close',tr('ปิด','Close')],['label',tr('ป้ายกำกับ (8 ทิศ)','Labels (8-conn.)')],['measure',tr('คัดกรองและวัด','Filter and measure')]],stages=stagesF();
+ let stage='measure';$('pSteps').innerHTML=stages.map(([k,t],i)=>`<button data-st="${k}" class="${k===stage?'on':''}">${i+1}. ${t}</button>`).join('');
+ function blur(a){const k=[1,4,6,4,1].map(v=>v/16),t=new Float64Array(W*H),o=new Float64Array(W*H),cl=(v,m)=>Math.max(0,Math.min(m-1,v));
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0;for(let d=-2;d<=2;d++)s+=k[d+2]*a[y*W+cl(x+d,W)];t[y*W+x]=s}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0;for(let d=-2;d<=2;d++)s+=k[d+2]*t[cl(y+d,H)*W+x];o[y*W+x]=Math.round(s)}return o}
+ function otsu(a){const h=new Array(256).fill(0);a.forEach(v=>h[v]++);const n=a.length;let sum=0;h.forEach((c,i)=>sum+=i*c);let sB=0,wB=0,b=-1,t=0;
+  for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*h[i];const v=wB*wF*(sB/wB-(sum-sB)/wF)**2;if(v>b){b=v;t=i}}return t}
+ const ell=k=>{const o=[],c=k>>1;for(let y=-c;y<=c;y++)for(let x=-c;x<=c;x++)if((x/(c+.5))**2+(y/(c+.5))**2<=1)o.push([x,y]);return o};
+ function erodeN(g,se){const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let ok=1;for(const[dx,dy]of se){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&!g[Y*W+X]){ok=0;break}}o[y*W+x]=ok&&g[y*W+x]?1:ok}return o}
+ function dilateN(g,se){const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(const[dx,dy]of se){const X=x-dx,Y=y-dy;if(X>=0&&Y>=0&&X<W&&Y<H&&g[Y*W+X]){v=1;break}}o[y*W+x]=v}return o}
+ function label(m){const lab=new Int32Array(W*H),info=[];let n=0;for(let i=0;i<W*H;i++){if(!m[i]||lab[i])continue;n++;const st=[i];lab[i]=n;let A=0,sx=0,sy=0,x0=W,x1=0,y0=H,y1=0;
+   while(st.length){const j=st.pop(),x=j%W,y=(j/W)|0;A++;sx+=x;sy+=y;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const q=Y*W+X;if(m[q]&&!lab[q]){lab[q]=n;st.push(q)}}}
+   info.push({id:n,A,cx:sx/A,cy:sy/A,x0,y0,w:x1-x0+1,h:y1-y0+1,s:i})}return{lab,info}}
+ let cache={};function compute(){const k=+$('pSe').value,key='k'+k;if(cache[key])return cache[key];const b=blur(gray),T=otsu([...b]),m0=b.map(v=>v>T?1:0),se=k?ell(k):null;
+  const mo=se?dilateN(erodeN(m0,se),se):m0,mc=se?erodeN(dilateN(mo,se),se):mo,L=label(mc);
+  L.info.forEach(o=>{const M=measure((x,y)=>x>=0&&y>=0&&x<W&&y<H&&L.lab[y*W+x]===o.id,o.s%W,(o.s/W)|0);o.circ=M.circ;o.sol=M.sol});
+  return cache[key]={b,T,m0,mo,mc,L}}
+ const off=document.createElement('canvas');off.width=W;off.height=H;
+ function draw(){const R=compute(),mn=+$('pMin').value;$('pMinV').textContent=mn;const{c,w}=fit($('pA')),s=w/W,o=off.getContext('2d'),im=o.createImageData(W,H);
+  const putC=(i,r,g,b)=>{im.data[i*4]=r;im.data[i*4+1]=g;im.data[i*4+2]=b;im.data[i*4+3]=255},put=(i,v)=>putC(i,v,v,v),PAL=[[31,119,180],[255,127,14],[44,160,44],[214,39,40],[148,103,189],[140,86,75],[227,119,194],[127,127,127],[188,189,34],[23,190,207]];
+  const bin=a=>{for(let i=0;i<W*H;i++)a[i]?putC(i,255,255,255):putC(i,0,0,0)};
+  if(stage==='gray')for(let i=0;i<W*H;i++)put(i,gray[i]);else if(stage==='blur')for(let i=0;i<W*H;i++)put(i,R.b[i]);else if(stage==='otsu')bin(R.m0);else if(stage==='open')bin(R.mo);else if(stage==='close')bin(R.mc);
+  else for(let i=0;i<W*H;i++){const L=R.L.lab[i];L?putC(i,...PAL[(L-1)%10]):putC(i,0,0,0)}
+  o.putImageData(im,0,0);c.imageSmoothingEnabled=false;c.drawImage(off,0,0,w,H*s);
+  const keep=R.L.info.filter(q=>q.A>mn);
+  if(stage==='measure'){R.L.info.forEach(q=>{const ok=q.A>mn,flag=ok&&q.circ<.75;c.save();c.strokeStyle=!ok?'rgba(255,255,255,.45)':flag?C.amber:'#fff';c.lineWidth=flag?2:1.2;if(!ok)c.setLineDash([2,3]);
+    c.strokeRect(q.x0*s,q.y0*s,q.w*s,q.h*s);c.restore();if(ok){text(c,String(keep.indexOf(q)+1),q.x0*s+2,q.y0*s-3,flag?C.amber:'#fff',11);c.save();c.strokeStyle=C.amber;c.beginPath();c.moveTo(q.cx*s-4,q.cy*s);c.lineTo(q.cx*s+4,q.cy*s);c.moveTo(q.cx*s,q.cy*s-4);c.lineTo(q.cx*s,q.cy*s+4);c.stroke();c.restore()}})}
+  const fg=a=>a.reduce((x,y)=>x+y,0);
+  $('pRo').textContent=tr(`ค่าขีดแบ่งของโอสึบนภาพที่เบลอแล้ว T = ${R.T}\nพิกเซลพื้นหน้า: โอสึ ${fg(R.m0)} → เปิด ${fg(R.mo)} → ปิด ${fg(R.mc)}\nองค์ประกอบทั้งหมด ${R.L.info.length} · พื้นที่ > ${mn} px: ${keep.length} วัตถุ\n`,`Otsu threshold on the blurred image T = ${R.T}\nForeground pixels: Otsu ${fg(R.m0)} → open ${fg(R.mo)} → close ${fg(R.mc)}\nComponents: ${R.L.info.length} · area > ${mn} px: ${keep.length} objects\n`)+
+   keep.map((q,i)=>tr(`  ${String(i+1).padStart(2)}  A = ${String(q.A).padStart(4)}  ความกลม ${fx(q.circ,2)}  ความทึบ ${fx(q.sol,2)}  (${fx(q.cx,1)}, ${fx(q.cy,1)})${q.circ<.75?'  ← สงสัยติดกัน':''}`,`  ${String(i+1).padStart(2)}  A = ${String(q.A).padStart(4)}  circ. ${fx(q.circ,2)}  solid. ${fx(q.sol,2)}  (${fx(q.cx,1)}, ${fx(q.cy,1)})${q.circ<.75?'  ← touching?':''}`)).join('\n');
+  const mx=Math.max(1,...keep.map(q=>q.A));$('pBars').innerHTML=keep.map((q,i)=>tr(`<div class="${q.circ<.75?'cur':''}"><span>วัตถุ ${i+1}</span><span><i style="width:${100*q.A/mx}%"></i></span><span>${q.A}</span></div>`,`<div class="${q.circ<.75?'cur':''}"><span>object ${i+1}</span><span><i style="width:${100*q.A/mx}%"></i></span><span>${q.A}</span></div>`)).join('');}
+ seg([...document.querySelectorAll('[data-st]')],'st',v=>{stage=v;draw()});redraws.push(()=>{const t=stagesF();document.querySelectorAll('#pSteps button').forEach((b,i)=>b.textContent=`${i+1}. ${t[i][1]}`)});$('pSe').addEventListener('change',draw);$('pMin').addEventListener('input',draw);onResize($('pA'),draw);}
+
+/* ---------- quiz ---------- */
+{const QF=()=>[
+ {p:tr('ส่วนที่ 1 · การแปลงฮัฟ','Part 1 · Hough transform'),lv:[
+  [tr('จำ','Remember'),[[tr('จงเขียนสมการเส้นตรงที่ใช้ในการแปลงฮัฟ','Write the line equation used in the Hough transform.'),'d = x·cos θ + y·sin θ'],[tr('การแปลงฮัฟสำหรับวงกลมใช้ตัวสะสมกี่มิติ และมีพารามิเตอร์ใด','How many dimensions does the accumulator for circles have, and what are its parameters?'),tr('3 มิติ: จุดศูนย์กลาง (a, b) และรัศมี r','Three: the center (a, b) and the radius r')]]],
+  [tr('เข้าใจ','Understand'),[[tr('เหตุใดการแปลงฮัฟจึงใช้ (θ, d) แทน y = mx + b','Why does the Hough transform use (θ, d) instead of y = mx + b?'),tr('เส้นแนวตั้งมี m เป็นอนันต์ ส่วน θ และ d มีขอบเขตจำกัด','A vertical line has an infinite slope m, whereas θ and d are bounded.')],[tr('เหตุใดจุดขอบหนึ่งจุดจึงกลายเป็นเส้นโค้งไซน์ในปริภูมิ (θ, d)','Why does a single edge point become a sinusoid in (θ, d) space?'),tr('d = x·cos θ + y·sin θ = √(x² + y²)·cos(θ − φ) เป็นฟังก์ชันไซน์ของ θ — คือทุกเส้นที่ผ่านจุดนั้น','d = x·cos θ + y·sin θ = √(x² + y²)·cos(θ − φ) is a sinusoidal function of θ — it represents every line through that point.')]]],
+  [tr('ประยุกต์','Apply'),[[tr('จุดขอบ (3, 4) จงหา d ที่ θ = 45° (ทศนิยม 2 ตำแหน่ง)','For the edge point (3, 4), find d at θ = 45° (2 decimal places).'),tr('d = (3 + 4)/√2 ≈ 4.95 (ที่ θ = 0° ได้ 3 และที่ θ = 90° ได้ 4)','d = (3 + 4)/√2 ≈ 4.95 (θ = 0° gives 3 and θ = 90° gives 4)'),{id:'q15',ans:[4.95],tol:.01}],
+    [tr('จุด (2, 0) และ (0, 2) อยู่บนเส้นเดียวกัน จงหา d ของเส้นนั้นที่ θ = 45° (ทศนิยม 2 ตำแหน่ง)','The points (2, 0) and (0, 2) lie on the same line. Find d of that line at θ = 45° (2 decimal places).'),tr('ที่ θ = 45°: d = 2·cos 45° = 2·sin 45° = √2 ≈ 1.41 ทั้งสองจุด → (45°, 1.41)','At θ = 45°: d = 2·cos 45° = 2·sin 45° = √2 ≈ 1.41 for both points → (45°, 1.41)'),{id:'q16',ans:[1.41],tol:.01}]]],
+  [tr('วิเคราะห์','Analyze'),[[tr('ภาพมี 1,000 จุดขอบ ใช้ θ 180 ค่า และมีเส้นจริงหนึ่งเส้น 200 จุด จงวิเคราะห์คะแนนในตัวสะสม','An image has 1,000 edge points, θ takes 180 values and there is one real line with 200 points. Analyze the votes in the accumulator.'),tr('คะแนนรวม 180,000 คะแนน ขณะที่ช่องของเส้นจริงได้ประมาณ 200 คะแนน ซึ่งโดดเด่นเหนือช่องอื่น จึงทนต่อจุดที่ไม่เกี่ยวข้อง','There are 180,000 votes in total, while the cell of the real line receives about 200, which stands out above the other cells, so the method is robust to unrelated points.')],[tr('ความละเอียดของ θ และ d ในตัวสะสมที่หยาบหรือละเอียดเกินไปส่งผลอย่างไร','What happens when the θ and d resolution of the accumulator is too coarse or too fine?'),tr('ถ้าหยาบเกินไป เส้นที่อยู่ใกล้กันจะรวมเป็นช่องเดียวและตำแหน่งคลาดเคลื่อน ส่วนถ้าละเอียดเกินไป คะแนนของเส้นจริงจะกระจายไปหลายช่อง ยอดไม่เด่น และใช้หน่วยความจำมาก','Too coarse: nearby lines merge into one cell and the position is inaccurate. Too fine: the votes of a real line spread over several cells, the peak is not distinct and memory use is high.')]]]]},
+ {p:tr('ส่วนที่ 2 · การดำเนินการเชิงสัณฐาน','Part 2 · Morphological operations'),lv:[
+  [tr('จำ','Remember'),[[tr('การเปิดและการปิดประกอบด้วยการดำเนินการใดตามลำดับ','Which operations, in order, make up opening and closing?'),tr('การเปิด = กร่อน → พองตัว · การปิด = พองตัว → กร่อน','Opening = erosion → dilation · closing = dilation → erosion')],[tr('จงเขียนนิยามของ Top-Hat และ Black-Hat','Write the definitions of top-hat and black-hat.'),'Top-Hat = f − open(f) · Black-Hat = close(f) − f']]],
+  [tr('เข้าใจ','Understand'),[[tr('เหตุใดการเปิดจึงลบจุดรบกวนแต่คงขนาดวัตถุหลัก','Why does opening remove noise but keep the size of the main objects?'),tr('การกร่อนลบสิ่งที่เล็กกว่า SE จากนั้นการพองตัวคืนขนาดให้วัตถุที่เหลือ','Erosion removes anything smaller than the SE, then dilation restores the size of what remains.')],[tr('ภาวะคู่กัน (Duality) ของการกร่อนและการพองตัวหมายถึงอะไร','What does the duality of erosion and dilation mean?'),tr('การกร่อนพื้นหน้าเทียบเท่าการพองตัวพื้นหลัง (และกลับกัน)','Eroding the foreground is equivalent to dilating the background (and vice versa).')]]],
+  [tr('ประยุกต์','Apply'),[[tr('แถวไบนารี 0 1 1 1 0 1 0 1 1 0 กร่อนด้วย SE ยาว 3 (นอกภาพเป็น 0) ได้ผลเท่าใด (พิมพ์ตัวเลข 10 หลักติดกัน)','Erode the binary row 0 1 1 1 0 1 0 1 1 0 with a length-3 SE (outside the image is 0). What is the result? (type 10 digits without spaces)'),'0 0 1 0 0 0 0 0 0 0',{id:'q25',str:'0010000000'}],[tr('แถวเดียวกันทำการเปิดด้วย SE ยาว 3 ได้ผลเท่าใด (พิมพ์ตัวเลข 10 หลักติดกัน)','Open the same row with a length-3 SE. What is the result? (type 10 digits without spaces)'),tr('0 1 1 1 0 0 0 0 0 0 — เหลือเฉพาะช่วงที่ยาวอย่างน้อย 3','0 1 1 1 0 0 0 0 0 0 — only runs at least 3 long remain'),{id:'q26',str:'0111000000'}]]],
+  [tr('วิเคราะห์','Analyze'),[[tr('การเปิดสองครั้งให้ผลเท่ากับการเปิดครั้งเดียว (Idempotent) จงวิเคราะห์ความหมายเชิงปฏิบัติ','Opening twice gives the same result as opening once (idempotence). Analyze what this means in practice.'),tr('ผลลัพธ์คงที่ จึงใช้ซ้ำในไปป์ไลน์ได้อย่างปลอดภัย และหากต้องการผลมากขึ้นต้องเปลี่ยนขนาด SE แทนการทำซ้ำ','The result is stable, so it can be reapplied safely in a pipeline; a stronger effect requires a larger SE, not repetition.')],[tr('Top-Hat ใช้ SE เล็กกว่าความกว้างเส้นตัวอักษร จงวิเคราะห์ผลที่เกิด','A top-hat uses an SE narrower than the character strokes. Analyze the result.'),tr('การเปิดไม่ลบตัวอักษร ตัวอักษรจึงถูกลบออกพร้อมพื้นหลังเมื่อนำมาลบ ดังนั้น SE ต้องใหญ่กว่าเส้นตัวอักษร','Opening does not remove the characters, so they are subtracted away together with the background; the SE must be wider than the strokes.')]]]]},
+ {p:tr('ส่วนที่ 3 · องค์ประกอบเชื่อมต่อและเส้นขอบเขต','Part 3 · Connected components and contours'),lv:[
+  [tr('จำ','Remember'),[[tr('การเชื่อมต่อแบบ 4 ทิศและ 8 ทิศพิจารณาเพื่อนบ้านกี่พิกเซล','How many neighbors do 4- and 8-connectivity consider?'),tr('4 พิกเซล (ใช้ขอบร่วม) และ 8 พิกเซล (รวมแนวทแยง)','4 pixels (sharing an edge) and 8 pixels (including diagonals)')],[tr('ฟังก์ชัน OpenCV ใดคืนป้ายกำกับพร้อมพื้นที่ กรอบ และจุดศูนย์กลางมวล','Which OpenCV function returns labels together with area, bounding box and centroid?'),'cv2.connectedComponentsWithStats']]],
+  [tr('เข้าใจ','Understand'),[[tr('เหตุใดจึงนิยมใช้ 8 ทิศกับพื้นหน้าและ 4 ทิศกับพื้นหลัง','Why is 8-connectivity usually used for the foreground and 4-connectivity for the background?'),tr('เพื่อไม่ให้เส้นโค้งปิดแนวทแยงถูกแยกหรือรั่ว (เลี่ยงปฏิทรรศน์ด้านการเชื่อมต่อ)','So that a closed diagonal curve neither splits nor leaks (avoiding the connectivity paradox).')],[tr('RETR_EXTERNAL ต่างจาก RETR_CCOMP อย่างไร','How does RETR_EXTERNAL differ from RETR_CCOMP?'),tr('EXTERNAL คืนเฉพาะขอบนอก ส่วน CCOMP คืนสองระดับ คือขอบนอกและขอบของรู','EXTERNAL returns only outer borders, while CCOMP returns two levels: outer borders and hole borders.')]]],
+  [tr('ประยุกต์','Apply'),[[tr('จงคำนวณความกลม 4πA/P² ของสี่เหลี่ยมจัตุรัส และสี่เหลี่ยมผืนผ้าด้านยาว 2 เท่าด้านกว้าง (ทศนิยม 3 ตำแหน่ง คั่นด้วยเครื่องหมายจุลภาค)','Compute the circularity 4πA/P² of a square and of a rectangle whose length is twice its width (3 decimal places, separated by a comma).'),tr('จัตุรัส π/4 ≈ 0.785 · ผืนผ้า 2:1 = 8π/36 ≈ 0.698','Square π/4 ≈ 0.785 · 2:1 rectangle 8π/36 ≈ 0.698'),{id:'q35',ans:[.785,.698],tol:.002}],[tr('พิกเซลพื้นหน้าสองจุดที่ (0, 0) และ (1, 1) นับได้กี่วัตถุแบบ 4 ทิศและ 8 ทิศ (ตอบ 2 จำนวน คั่นด้วยเครื่องหมายจุลภาค)','Two foreground pixels lie at (0, 0) and (1, 1). How many objects are there with 4- and with 8-connectivity? (two numbers separated by a comma)'),tr('4 ทิศ: 2 วัตถุ · 8 ทิศ: 1 วัตถุ','4-connectivity: 2 objects · 8-connectivity: 1 object'),{id:'q36',ans:[2,1],tol:0}]]],
+  [tr('วิเคราะห์','Analyze'),[[tr('เหรียญสองเหรียญติดกันถูกนับเป็นก้อนเดียว จงวิเคราะห์ว่าตัวบ่งชี้รูปร่างช่วยตรวจพบได้อย่างไร','Two touching coins are counted as one blob. Analyze how shape descriptors can detect this.'),tr('ความกลมลดจาก ≈ 0.89 เหลือ ≈ 0.50 และความทึบ ≈ 0.88 จึงตั้งเกณฑ์แยกก้อนผิดปกติได้ (ทดลองได้ในห้องทดลอง 3.2)','Circularity drops from ≈ 0.89 to ≈ 0.50 and solidity to ≈ 0.88, so a threshold can flag the abnormal blob (try it in Lab 3.2).')],[tr('เหตุใดจึงใช้ Hu Moments แทนความกลมเพียงค่าเดียวในการจำแนกรูปร่าง','Why use Hu moments instead of circularity alone to classify shapes?'),tr('ความกลมเป็นค่าเดียว รูปร่างที่ต่างกันอาจได้ค่าใกล้กัน ขณะที่ Hu ให้ 7 ค่าที่ไม่แปรเปลี่ยนตามการเลื่อนตำแหน่ง ขนาด (Scale) และการหมุน','Circularity is a single number, so different shapes can have similar values, whereas Hu gives 7 values that are invariant to translation, scale and rotation.')]]]]}];
+ const auto=[];let n=0;
+ function renderQuiz(){const keep={};auto.forEach(c=>{const e=$(c.id);if(e)keep[c.id]=e.value});const op=[...document.querySelectorAll('#quizBox details')].map(d=>d.open);auto.length=0;n=0;
+ $('quizBox').innerHTML=QF().map(sec=>`<h3>${sec.p}</h3><div class="bloom">`+sec.lv.map(([lv,qs])=>`<div><h4>${lv}</h4>`+qs.map(([q,a,ch])=>{n++;let inp='';
+   if(ch){auto.push(ch);inp=tr(`<div class="qin"><input type="text" id="${ch.id}" aria-label="คำตอบข้อ ${n}" autocomplete="off"><button data-chk="${ch.id}">ตรวจ</button><span class="fb" id="${ch.id}fb"></span></div>`,`<div class="qin"><input type="text" id="${ch.id}" aria-label="Answer ${n}" autocomplete="off"><button data-chk="${ch.id}">Check</button><span class="fb" id="${ch.id}fb"></span></div>`)}
+   return tr(`<details><summary>${n}. ${q}</summary><div>${inp}<p class="ans">เฉลย: ${a}</p></div></details>`,`<details><summary>${n}. ${q}</summary><div>${inp}<p class="ans">Answer: ${a}</p></div></details>`)}).join('')+'</div>').join('')+'</div>').join('');
+ document.querySelectorAll('[data-chk]').forEach(b=>b.addEventListener('click',()=>check(auto.find(c=>c.id===b.dataset.chk))));
+ auto.forEach(ch=>{$(ch.id).addEventListener('keydown',e=>{if(e.key==='Enter')check(ch)});if(keep[ch.id]!=null)$(ch.id).value=keep[ch.id];if(store.quiz[ch.id]){$(ch.id+'fb').className='fb ok';$(ch.id+'fb').textContent=tr('ถูกต้อง (บันทึกไว้)','Correct (saved)')}});document.querySelectorAll('#quizBox details').forEach((d,x)=>{if(op[x])d.open=true});score()}
+ function check(ch){const v=$(ch.id).value.trim();let ok;if(ch.str)ok=v.replace(/[\s,]/g,'')===ch.str;else{const nums=v.split(/[,\s]+/).filter(Boolean).map(Number);ok=nums.length===ch.ans.length&&ch.ans.every((a,i)=>Math.abs(nums[i]-a)<=ch.tol+1e-9)}
+  store.quiz[ch.id]=ok;save();const fb=$(ch.id+'fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?tr('ถูกต้อง','Correct'):tr('ยังไม่ถูก','Not yet');score()}
+ function score(){$('qScore').textContent=`${auto.filter(c=>store.quiz[c.id]).length} / ${auto.length}`}
+
+ renderQuiz();redraws.push(renderQuiz);}
+
+/* ---------- theme ---------- */
+$('skin').value=ROOT.dataset.skin;$('skin').addEventListener('change',e=>{ROOT.dataset.skin=e.target.value;store.skin=e.target.value;save();readTheme();redraws.forEach(f=>f())});
+
+/* ---------- glossary ---------- */
+function gl(){$('gloss').innerHTML=[['การแปลงฮัฟ','Hough Transform'],['ตัวสะสม','Accumulator'],['ปริภูมิพารามิเตอร์','Parameter Space'],['ค่าผิดปกติ','Outlier'],['การดำเนินการเชิงสัณฐาน','Morphology'],['ส่วนประกอบโครงสร้าง','Structuring Element (SE)'],['การกร่อน','Erosion'],['การพองตัว','Dilation'],['การเปิด','Opening'],['การปิด','Closing'],['ภาวะคู่กัน','Duality'],['การวัดการกระจายขนาด','Granulometry'],['องค์ประกอบเชื่อมต่อ','Connected Components'],['การเชื่อมต่อแบบ 4 ทิศ / 8 ทิศ','4- / 8-Connectivity'],['การติดป้ายกำกับสองรอบ','Two-Pass Labeling'],['เส้นขอบเขต','Contour'],['ลำดับชั้น','Hierarchy'],['เปลือกนูน','Convex Hull'],['ความกลม','Circularity'],['ความทึบ','Solidity'],['โมเมนต์','Moments'],['จุดศูนย์กลางมวล','Centroid'],['รหัสลูกโซ่','Chain Code'],['การประมวลผลเบื้องต้น','Preprocessing']]
+ .map(([t,e])=>LANG==='en'?`<div><b>${e}</b> · ${t}</div>`:`<div><b>${t}</b> · ${e}</div>`).join('')}gl();redraws.push(gl);
+/* ---------- language ---------- */
+const I0={},A0={};document.querySelectorAll('[data-t]').forEach(e=>I0[e.dataset.t]=e.innerHTML);document.querySelectorAll('[data-ta]').forEach(e=>A0[e.dataset.ta]=e.getAttribute('aria-label'));
+function applyLang(){ROOT.lang=LANG;document.querySelectorAll('[data-t]').forEach(e=>{const k=e.dataset.t;if(!(k in I0))I0[k]=e.innerHTML;e.innerHTML=LANG==='en'&&I18N.t[k]!=null?I18N.t[k]:I0[k]});
+ document.querySelectorAll('[data-ta]').forEach(e=>{const k=e.dataset.ta;if(!(k in A0))A0[k]=e.getAttribute('aria-label');e.setAttribute('aria-label',LANG==='en'&&I18N.a[k]?I18N.a[k]:A0[k])});
+ document.title=LANG==='en'?I18N.title:I18N.titleTh;$('langBtn').textContent=LANG==='en'?'ไทย':'EN';$('langBtn').setAttribute('aria-label',LANG==='en'?'เปลี่ยนเป็นภาษาไทย':'Switch to English');document.querySelector('.meter').title=tr('ความคืบหน้าของบทเรียน','Lesson progress');readTheme();redraws.forEach(f=>f())}
+$('langBtn').addEventListener('click',()=>{LANG=LANG==='en'?'th':'en';store.lang=LANG;save();applyLang()});
+if(LANG==='en')applyLang();else $('langBtn').setAttribute('aria-label','Switch to English');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script>/* web layer (build_site.py) */
+{const R=document.documentElement,$=s=>document.querySelector(s),INDEX='../../index.html';
+ const a=document.createElement('a');a.className='home';a.href=INDEX;a.textContent='←';$('header.top .wrap').prepend(a);
+ const p=document.createElement('div');p.className='homeline';p.innerHTML=`<a href="${INDEX}"></a>`;$('main').prepend(p);
+ const label=()=>{const t=R.lang==='en'?'All lectures':'บทเรียนทั้งหมด';p.firstChild.textContent='← '+t;a.title=t;a.setAttribute('aria-label',t)};label();
+ const keep=()=>{try{localStorage.setItem('ipcv-site',JSON.stringify({skin:R.dataset.skin,lang:R.lang}))}catch(e){}};
+ new MutationObserver(()=>{label();keep()}).observe(R,{attributes:true,attributeFilter:['lang','data-skin']});
+ /* #lab-1-1 opens "ห้องทดลอง 1.1"; labs that already have an id keep it */
+ document.querySelectorAll('.lab').forEach(l=>{const m=/(\d+)\.(\d+)/.exec(l.querySelector('h3')?.textContent||'');if(m){const s=document.createElement('span');s.id=`lab-${m[1]}-${m[2]}`;s.style.cssText='display:block;height:0';l.before(s)}});
+ const go=()=>{const e=location.hash.length>1&&document.getElementById(location.hash.slice(1));if(e)e.scrollIntoView({behavior:'instant'})};
+ go();document.fonts?.ready.then(()=>{if(scrollY<1||/^#lab-/.test(location.hash))go()});addEventListener('hashchange',go);}
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="th" data-skin="bauhaus">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>บทเรียนแบบโต้ตอบ · การประมวลผลภาพและคอมพิวเตอร์วิทัศน์</title>
+<meta name="description" content="บทเรียนแบบโต้ตอบรายวิชาการประมวลผลภาพและคอมพิวเตอร์วิทัศน์ (Image Processing and Computer Vision) วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น">
+<meta property="og:title" content="บทเรียนแบบโต้ตอบ · การประมวลผลภาพและคอมพิวเตอร์วิทัศน์">
+<meta property="og:image" content="https://praisan.github.io/image-processing-and-computer-vision/assets/preview/lecture05_main_bauhaus.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%233552E8'/%3E%3Cpath d='M6 6h7v7H6zM13 13h7v7h-7z' fill='%23fff'/%3E%3Ccircle cx='23' cy='23' r='5' fill='%23F6B12F'/%3E%3C/svg%3E">
+<script>
+/* ipcv-site holds the theme and language of the whole site; the lecture pages read and write it too */
+(function(){var R=document.documentElement,q=new URLSearchParams(location.search),s={};try{s=JSON.parse(localStorage.getItem('ipcv-site')||'{}')}catch(e){}
+var k=q.get('skin')||s.skin,l=q.get('lang')||s.lang;if(['bauhaus','holo','blueprint','tilt','comic'].indexOf(k)>=0)R.dataset.skin=k;if(l==='en')R.lang='en'})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;family=Jost:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&amp;family=Noto+Sans+Thai:wght@400;500;600;700&amp;family=Noto+Serif+Thai:wght@500;700&amp;family=Rajdhani:wght@500;600;700&amp;family=Share+Tech+Mono&amp;family=Architects+Daughter&amp;family=B612:wght@400;700&amp;family=B612+Mono&amp;family=Overpass:wght@400;600;800&amp;family=Overpass+Mono:wght@400;600&amp;family=IM+Fell+English+SC&amp;family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&amp;display=swap">
+<style>
+/* theme variables: the same lines as in the lecture pages */
+:root{--paper:#F5E8E1;--card:#FBF5F1;--panel:#FFFFFF;--pro:#E9476B;--field:#3552E8;--pivot:#F6B12F;--sec:#94D3BF;--ink:#1F3340;--mute:#4D5E6B;--onfield:#FFFFFF;--onpivot:#1F3340;--ok:#0B7A57;--fh:"Jost","Noto Sans Thai",sans-serif;--fb:"Jost","Noto Sans Thai",sans-serif;--fm:"JetBrains Mono","Noto Sans Thai",monospace;color-scheme:light}
+:root[data-skin=holo]{--paper:#04090F;--card:#07131D;--panel:#050E16;--pro:#FF9F43;--field:#5FD4FF;--pivot:#E8FBFF;--sec:#12506B;--ink:#CDEFFF;--mute:#86AFC4;--onfield:#04090F;--onpivot:#04090F;--ok:#5FD4FF;--fh:"Rajdhani","Noto Sans Thai",sans-serif;--fb:"Rajdhani","Noto Sans Thai",sans-serif;--fm:"Share Tech Mono","Noto Sans Thai",monospace;color-scheme:dark}
+:root[data-skin=blueprint]{--paper:#1E4387;--card:#234C96;--panel:#1A3C78;--pro:#FF6B5E;--field:#E7F0F9;--pivot:#8FD3FF;--sec:#4C79C2;--ink:#E7F0F9;--mute:#B4CBEA;--onfield:#1E4387;--onpivot:#12295A;--ok:#BFF0C8;--fh:"Architects Daughter","Noto Sans Thai",sans-serif;--fb:"B612","Noto Sans Thai",sans-serif;--fm:"B612 Mono","Noto Sans Thai",monospace;color-scheme:dark}
+:root[data-skin=tilt]{--paper:#FBF6EC;--card:#FFFFFF;--panel:#FFFFFF;--pro:#D9542C;--field:#1F5FBF;--pivot:#F2B705;--sec:#3CC6C0;--ink:#263238;--mute:#55656E;--onfield:#FFFFFF;--onpivot:#263238;--ok:#1B7F4A;--fh:"Overpass","Noto Sans Thai",sans-serif;--fb:"Overpass","Noto Sans Thai",sans-serif;--fm:"Overpass Mono","Noto Sans Thai",monospace;color-scheme:light}
+:root[data-skin=comic]{--paper:#F1E8D2;--card:#F5E9C4;--panel:#FBF5E6;--pro:#C8463A;--field:#3F69B5;--pivot:#D9B158;--sec:#A6CCD3;--ink:#2B2219;--mute:#6B5B4A;--onfield:#FBF5E6;--onpivot:#2B2219;--ok:#3E7A3A;--fh:"IM Fell English SC","Noto Serif Thai",serif;--fb:"Old Standard TT","Noto Sans Thai",serif;--fm:"JetBrains Mono","Noto Sans Thai",monospace;color-scheme:light}
+:root{--line:color-mix(in srgb,var(--ink) 18%,transparent)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.7 var(--fb);overflow-x:clip;-webkit-text-size-adjust:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+a{color:var(--field);text-underline-offset:.22em}
+:is(a,button,select):focus-visible{outline:3px solid var(--pivot);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--fh);font-weight:700;line-height:1.35;text-wrap:balance}
+.nb{white-space:nowrap}
+.mute{color:var(--mute)}
+
+header{border-bottom:2px solid var(--ink)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:64px;padding-top:8px;padding-bottom:8px}
+header .name{flex:1 1 300px;font-weight:600}
+header label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute)}
+button,select{font:500 15px var(--fb);color:var(--ink);background:var(--card);border:2px solid var(--ink);min-height:44px;padding:0 12px;cursor:pointer}
+
+.intro{padding-top:44px;padding-bottom:40px}
+h1{font-size:clamp(32px,4.4vw,52px)}
+.intro p{max-width:64ch;margin-top:10px;font-size:18px}
+
+.lec{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px 48px;align-items:center;padding-bottom:60px}
+.tag{display:inline-block;font-weight:600;color:var(--onpivot);background:var(--pivot);padding:2px 14px;margin-bottom:12px}
+.lec h2{font-size:clamp(25px,2.7vw,34px)}
+.lec .en{margin-top:4px}
+.lec .d{margin-top:14px}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:22px}
+.open{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;font-weight:600;text-decoration:none;color:var(--onfield);background:var(--field)}
+.open:hover{text-decoration:underline}
+.prog{display:flex;align-items:center;gap:10px;font-size:15px}
+.prog i{width:96px;height:8px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
+.prog b{display:block;height:100%;background:var(--pro)}
+.art{position:relative;padding:22px 22px 0 0}
+[data-skin=bauhaus] .art::before{content:"";position:absolute;right:0;top:0;width:60%;height:70%;background:var(--field)}
+[data-skin=bauhaus] .art::after{content:"";position:absolute;left:-14px;top:6px;width:36px;height:36px;border-radius:50%;background:var(--pro)}
+html:not([data-skin=bauhaus]) .art{padding:0}
+.fig{display:block;position:relative;color:var(--ink);text-decoration:none}
+.fig img{display:block;width:100%;height:auto;border:1.5px solid var(--ink)}
+.fig b{display:block;margin-top:10px;font-weight:600;line-height:1.5}
+.fig:hover b{text-decoration:underline;text-underline-offset:.22em}
+.fig span{display:block;font-size:15px;line-height:1.6;color:var(--mute)}
+.labs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;list-style:none;margin:0;padding:0}
+.labs img{aspect-ratio:3/2;object-fit:cover}
+
+.all{padding-bottom:60px}
+.all::before{content:"";display:block;border-top:2px solid var(--ink);margin-bottom:44px}
+.all h2{font-size:clamp(24px,2.6vw,32px)}
+.halves{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px;margin-top:22px}
+.halves h3{font-size:19px}
+.halves ol{list-style:none;margin:6px 0 0;padding:0}
+.halves li{display:grid;grid-template-columns:36px minmax(0,1fr);padding:9px 0;border-bottom:1px solid var(--line);color:var(--mute);line-height:1.55}
+.halves li a{font-weight:600}
+footer{border-top:2px solid var(--ink);padding:24px 0 44px;font-size:15px;color:var(--mute)}
+
+@media(max-width:900px){
+  .intro{padding-top:28px;padding-bottom:28px}
+  .lec,.halves{grid-template-columns:minmax(0,1fr)}
+  .labs{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
+}
+@media(max-width:600px){body{font-size:16px}.intro p{font-size:17px}header label span{display:none}header select{width:150px}}
+
+/* theme details, as in the lecture pages */
+[data-skin=holo] body{background:radial-gradient(ellipse 90% 60% at 50% 0,#0D2638 0,rgba(4,9,15,0) 70%),radial-gradient(rgba(95,212,255,.10) 1px,transparent 1.2px) 0 0/22px 22px,#04090F;font-weight:500}
+[data-skin=blueprint] body{background:linear-gradient(rgba(231,240,249,.07) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(231,240,249,.07) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(ellipse at 30% 20%,#2A58A6,#18336B 75%)}
+[data-skin=tilt] body{background:linear-gradient(180deg,#DCEFF7 0,#FBF6EC 420px)}
+[data-skin=comic] body{background:repeating-linear-gradient(0deg,rgba(43,34,25,.025) 0 1px,transparent 1px 3px),#F1E8D2}
+[data-skin=holo] :is(h1,h2,h3,.tag,.open){text-transform:uppercase;letter-spacing:.04em}
+[data-skin=holo] :is(h1,h2){text-shadow:0 0 16px rgba(95,212,255,.45)}
+[data-skin=holo] :is(button,select){border:1px solid rgba(95,212,255,.6);color:var(--field)}
+[data-skin=holo] header,[data-skin=holo] .all::before,[data-skin=holo] footer{border-color:rgba(95,212,255,.4)}
+[data-skin=holo] .fig img{border:1px solid rgba(95,212,255,.45);box-shadow:0 0 24px rgba(95,212,255,.12)}
+[data-skin=blueprint] :is(h1,h2,h3){font-weight:400;letter-spacing:.02em}
+[data-skin=blueprint] .tag{background:transparent;color:var(--ink);border:3px double var(--ink)}
+[data-skin=blueprint] :is(button,select){background:var(--panel);border-width:1.5px}
+[data-skin=tilt] :is(h1,h2){font-weight:800}
+[data-skin=tilt] .tag{border-radius:6px;background:#1E7B4A;color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px #1E7B4A;font-weight:800}
+[data-skin=tilt] :is(button,select,.open){border-radius:999px}
+[data-skin=tilt] .fig img{border:0;border-radius:12px;box-shadow:0 6px 18px rgba(38,50,56,.18)}
+[data-skin=comic] .tag{background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 rgba(43,34,25,.3);font-family:var(--fh)}
+[data-skin=comic] :is(button,select,.open){border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+[data-skin=comic] .open{background:var(--pro)}
+[data-skin=comic] .fig img{border-width:2.5px;box-shadow:4px 4px 0 rgba(43,34,25,.22)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="name" data-en="Image Processing and Computer Vision">การประมวลผลภาพและคอมพิวเตอร์วิทัศน์ <span class="nb">(Image Processing</span> <span class="nb">and Computer Vision)</span></div>
+  <button id="lang" type="button"></button>
+  <label><span data-en="Theme">ธีม</span><select id="skin" aria-label="ธีม / Theme"><option value="bauhaus">Bauhaus</option><option value="holo">Sci-fi Hologram HUD</option><option value="blueprint">Blueprint</option><option value="tilt">Tilt-Shift Miniature</option><option value="comic">Comic History Cartoon</option></select></label>
+</div></header>
+<main>
+  <div class="wrap intro">
+    <h1 data-en="Interactive lectures">บทเรียนแบบโต้ตอบ</h1>
+    <p data-en="Adjust the parameters of each algorithm and see the resulting image at once. Each lecture has worked examples, OpenCV code, and a self-check quiz.">ปรับค่าของอัลกอริทึมแล้วดูภาพผลลัพธ์ได้ทันที แต่ละบทมีตัวอย่างคำนวณ โค้ด OpenCV <span class="nb">และแบบทดสอบตนเอง</span></p>
+  </div>
+  <div class="wrap" id="live"></div>
+  <section class="wrap all">
+    <h2 data-en="All lectures">บทเรียนทั้งหมด</h2>
+    <p class="mute" data-en="Lectures with an interactive page are links.">บทที่มีบทเรียนแบบโต้ตอบแล้วแสดงเป็นลิงก์</p>
+    <div class="halves">
+      <div><h3 data-en="Midterm">กลางภาค</h3><ol id="mid"></ol></div>
+      <div><h3 data-en="Final">ปลายภาค</h3><ol id="fin"></ol></div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap" data-en="Asst. Prof. Dr. Praisan Padungweang · College of Computing, Khon Kaen University">ผศ.ดร.ไพรสันต์ ผดุงเวียง · วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น</div></footer>
+
+<script>
+'use strict';
+{
+/* =====================================================================
+   To publish a new interactive lecture:
+   1. add it to PAGES in .claude/skills/ipcv-interactive/scripts/build_site.py and run the script
+   2. here, give that lecture `page`, `key`, `done`, `d`, `main` and `labs` as Lecture 05 has
+      key = localStorage key of the page, done = number of its "ศึกษาแล้ว" boxes
+      main / labs = [figure name in build_site.py, address in the page, title, text]
+   Every text is [Thai, English]. A lecture without a Thai title yet has only the English one.
+   ===================================================================== */
+const LECTURES = [
+  { n: 1, t: ['Image Formation & Cameras'] },
+  { n: 2, t: ['ภาพดิจิทัลและการบีบอัดภาพ', 'Digital Images & Image Compression'] },
+  { n: 3, t: ['การแปลงค่าความเข้มและการแปลงเชิงเรขาคณิต', 'Intensity & Geometric Transformations'] },
+  { n: 4, t: ['การกรองเชิงพื้นที่ โดเมนความถี่ และการตรวจหาขอบ', 'Spatial Filtering, Frequency Domain & Edge Detection'] },
+  { n: 5, t: ['การแปลงฮัฟ การดำเนินการเชิงสัณฐาน และการวิเคราะห์ภาพไบนารี', 'Hough Transform, Morphology & Binary Shape Analysis'],
+    page: 'lecture05', key: 'ipcv-l05-v1', done: 5,
+    d: ['เปลี่ยนพิกเซลขอบและมาสก์ให้เป็นเส้นตรง วงกลม และวัตถุที่นับและวัดได้ แล้วประกอบทุกขั้นเป็นไปป์ไลน์นับเหรียญ',
+      'Turn edge pixels and masks into lines, circles, and objects that can be counted and measured. Then combine every step into a coin-counting pipeline.'],
+    main: ['main', '#pipeline', ['เหตุใดเหรียญ 9 เหรียญจึงนับได้ 8 ชิ้น', 'Why are 9 coins counted as 8 objects?'],
+      ['เหรียญสองเหรียญสัมผัสกันจึงรวมเป็นวัตถุเดียว ค่าความกลมช่วยตรวจพบได้', 'Two touching coins merge into one object. Circularity reveals it.']],
+    labs: [
+      ['hough', '#lab-1-1', ['การแปลงฮัฟสำหรับเส้นตรง', 'Hough transform for lines'], ['จุดขอบลงคะแนน ยอดของตัวสะสมคือเส้นตรง', 'Edge points vote, and the accumulator peak is the line']],
+      ['circle', '#lab-1-3', ['การแปลงฮัฟสำหรับวงกลม', 'Hough transform for circles'], ['หาจุดศูนย์กลางเมื่อทราบรัศมีและเมื่อไม่ทราบ', 'Find the center with a known or unknown radius']],
+      ['morph', '#lab-2-1', ['การดำเนินการเชิงสัณฐาน', 'Morphology'], ['กร่อน พองตัว เปิด และปิดบนตารางที่วาดเองได้', 'Erode, dilate, open, and close a grid you can draw on']],
+      ['label', '#lab-3-1', ['องค์ประกอบเชื่อมต่อ', 'Connected components'], ['ติดป้ายกำกับสองรอบ เทียบแบบ 4 ทิศกับ 8 ทิศ', 'Two-pass labeling with 4- or 8-connectivity']]
+    ] },
+  { n: 6, t: ['คุณลักษณะเฉพาะที่และการมองเห็นเชิงเรขาคณิต', 'Local Features & Geometric Vision'] },
+  { n: 7, t: ['CNN สำหรับคอมพิวเตอร์วิทัศน์: สถาปัตยกรรม การเรียนรู้แบบถ่ายโอน และการอธิบายแบบจำลอง', 'CNNs for Vision: Architectures, Transfer Learning & Explainability'] },
+  { n: 8, t: ['Vision Transformers (ViT) & Attention'] },
+  { n: 9, t: ['Self-Supervised Learning & Vision Foundation Models'] },
+  { n: 10, t: ['Object Detection'] },
+  { n: 11, t: ['Image Segmentation & Promptable Vision'] },
+  { n: 12, t: ['Video Understanding & Object Tracking'] },
+  { n: 13, t: ['Vision-Language Models (VLMs)'] },
+  { n: 14, t: ['3D & Stereo Vision'] }
+];
+const LAST_MIDTERM = 7;
+
+const R = document.documentElement, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+const save = () => { try { localStorage.setItem('ipcv-site', JSON.stringify({ skin: R.dataset.skin, lang: R.lang })); } catch (e) { /* no storage */ } };
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const L = p => esc(R.lang === 'en' ? p[p.length - 1] : p[0]);
+/* index.html is written out so the links also work when the files are opened from disk */
+const url = l => `lectures/${l.page}/index.html`;
+const fig = (l, [name, at, t, d], w, h) => `<a class="fig" href="${url(l)}${at}"><img src="assets/preview/${l.page}_${name}_${R.dataset.skin}.webp" width="${w}" height="${h}" alt=""><b>${L(t)}</b><span>${L(d)}</span></a>`;
+const title = l => R.lang === 'en' ? `Lecture ${l.n}` : `บทที่ ${l.n}`;
+
+function render() {
+  const en = R.lang === 'en';
+  document.title = en ? 'Interactive lectures · Image Processing and Computer Vision' : 'บทเรียนแบบโต้ตอบ · การประมวลผลภาพและคอมพิวเตอร์วิทัศน์';
+  $$('[data-en]').forEach(e => { e._th ??= e.innerHTML; e.innerHTML = en ? e.dataset.en : e._th; });
+  $('#lang').textContent = en ? 'ไทย' : 'EN';
+  $('#lang').setAttribute('aria-label', en ? 'เปลี่ยนเป็นภาษาไทย' : 'Switch to English');
+  $('#skin').value = R.dataset.skin;
+  $('#live').innerHTML = LECTURES.filter(l => l.page).reverse().map(l => {
+    const p = Math.min(100, Math.round(100 * Object.values(read(l.key).done || {}).filter(Boolean).length / l.done));
+    return `<article class="lec">
+      <div><span class="tag">${title(l)}</span><h2>${L(l.t)}</h2>${en ? '' : `<p class="en mute" lang="en">${esc(l.t[1])}</p>`}
+        <p class="d">${L(l.d)}</p>
+        <div class="go"><a class="open" href="${url(l)}">${p ? L(['เรียนต่อ', 'Continue']) : L(['เริ่มเรียน', 'Start'])}</a>${p ? `<span class="prog"><i><b style="width:${p}%"></b></i>${L(['ศึกษาแล้ว', 'Completed'])} ${p}%</span>` : ''}</div></div>
+      <div class="art">${fig(l, l.main, 1100, 719)}</div>
+      <ul class="labs">${l.labs.map(f => `<li>${fig(l, f, 640, 427)}</li>`).join('')}</ul>
+    </article>`;
+  }).join('');
+  const row = l => `<li><span>${l.n}</span><span>${l.page ? `<a href="${url(l)}">${L(l.t)}</a>` : L(l.t)}</span></li>`;
+  $('#mid').innerHTML = LECTURES.filter(l => l.n <= LAST_MIDTERM).map(row).join('');
+  $('#fin').innerHTML = LECTURES.filter(l => l.n > LAST_MIDTERM).map(row).join('');
+}
+$('#skin').addEventListener('change', e => { R.dataset.skin = e.target.value; save(); render(); });
+$('#lang').addEventListener('click', () => { R.lang = R.lang === 'en' ? 'th' : 'en'; save(); render(); });
+/* back from a lecture: pick up the theme, language and progress changed there */
+addEventListener('pageshow', e => { if (!e.persisted) return; const s = read('ipcv-site'); if (s.skin) R.dataset.skin = s.skin; if (s.lang) R.lang = s.lang; render(); });
+render();
+}
+</script>
+</body>
+</html>
