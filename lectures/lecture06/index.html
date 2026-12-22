@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+
+<html lang="th">
+<head>
+<!--
+  Theme design adapted from the style docs (STYLE.md) of Lemo-Opuscar by Lemomo (LemoLab), https://github.com/lemomo-ai/lemo-opuscar
+  Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab. Licensed under CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
+  (provided without warranties, see section 5 of the licence).
+  Changes: film styles turned into colours, type, borders and backgrounds for a web page. Non-commercial use only; not endorsed by LemoLab.
+-->
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>บทที่ 6 · คุณลักษณะเฉพาะที่และการมองเห็นเชิงเรขาคณิต</title>
+<meta content="Interactive self-learning module for an image processing course chapter on local features and geometric vision. Learners compute Harris corner responses on editable patches, find characteristic scales with difference-of-Gaussians, build SIFT orientation histograms, test FAST corners and Hamming distances, apply Lowe's ratio test, estimate homographies with DLT by dragging corners, run RANSAC step by step, blend overlapping images and project points through a distorted camera, then run a full stitching pipeline and check themselves with Bloom-level questions. Thai/English language toggle and five switchable themes; Thai-language lesson." name="claude:search"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;family=Jost:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&amp;family=Noto+Sans+Thai:wght@400;500;600;700&amp;family=Noto+Serif+Thai:wght@500;700&amp;family=Rajdhani:wght@500;600;700&amp;family=Share+Tech+Mono&amp;family=Architects+Daughter&amp;family=B612:wght@400;700&amp;family=B612+Mono&amp;family=Overpass:wght@400;600;800&amp;family=Overpass+Mono:wght@400;600&amp;family=IM+Fell+English+SC&amp;family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<meta property="og:title" content="บทที่ 6 · คุณลักษณะเฉพาะที่และการมองเห็นเชิงเรขาคณิต"/>
+<meta property="og:image" content="https://praisan.github.io/image-processing-and-computer-vision/assets/preview/lecture06_main_bauhaus.webp"/>
+<script>/* web layer (build_site.py): the theme and language chosen anywhere on the site apply here */
+try{const q=new URLSearchParams(location.search),s=JSON.parse(localStorage.getItem('ipcv-site')||'{}'),o=JSON.parse(localStorage.getItem('ipcv-l06-v1')||'{}'),
+k=q.get('skin')||s.skin,l=q.get('lang')||s.lang;if(['bauhaus','holo','blueprint','tilt','comic'].includes(k))o.skin=k;if(l==='th'||l==='en')o.lang=l;localStorage.setItem('ipcv-l06-v1',JSON.stringify(o))}catch(e){}</script>
+<style>
+:root{--paper:#F5E8E1;--card:#FBF5F1;--panel:#FFFFFF;--pro:#E9476B;--field:#3552E8;--pivot:#F6B12F;--sec:#94D3BF;--ink:#1F3340;--mute:#4D5E6B;--onfield:#FFFFFF;--onpivot:#1F3340;--ok:#0B7A57;--fh:"Jost","Noto Sans Thai",sans-serif;--fb:"Jost","Noto Sans Thai",sans-serif;--fm:"JetBrains Mono","Noto Sans Thai",monospace;color-scheme:light}
+:root[data-skin=holo]{--paper:#04090F;--card:#07131D;--panel:#050E16;--pro:#FF9F43;--field:#5FD4FF;--pivot:#E8FBFF;--sec:#12506B;--ink:#CDEFFF;--mute:#86AFC4;--onfield:#04090F;--onpivot:#04090F;--ok:#5FD4FF;--fh:"Rajdhani","Noto Sans Thai",sans-serif;--fb:"Rajdhani","Noto Sans Thai",sans-serif;--fm:"Share Tech Mono","Noto Sans Thai",monospace;color-scheme:dark}
+:root[data-skin=blueprint]{--paper:#1E4387;--card:#234C96;--panel:#1A3C78;--pro:#FF6B5E;--field:#E7F0F9;--pivot:#8FD3FF;--sec:#4C79C2;--ink:#E7F0F9;--mute:#B4CBEA;--onfield:#1E4387;--onpivot:#12295A;--ok:#BFF0C8;--fh:"Architects Daughter","Noto Sans Thai",sans-serif;--fb:"B612","Noto Sans Thai",sans-serif;--fm:"B612 Mono","Noto Sans Thai",monospace;color-scheme:dark}
+:root[data-skin=tilt]{--paper:#FBF6EC;--card:#FFFFFF;--panel:#FFFFFF;--pro:#D9542C;--field:#1F5FBF;--pivot:#F2B705;--sec:#3CC6C0;--ink:#263238;--mute:#55656E;--onfield:#FFFFFF;--onpivot:#263238;--ok:#1B7F4A;--fh:"Overpass","Noto Sans Thai",sans-serif;--fb:"Overpass","Noto Sans Thai",sans-serif;--fm:"Overpass Mono","Noto Sans Thai",monospace;color-scheme:light}
+:root[data-skin=comic]{--paper:#F1E8D2;--card:#F5E9C4;--panel:#FBF5E6;--pro:#C8463A;--field:#3F69B5;--pivot:#D9B158;--sec:#A6CCD3;--ink:#2B2219;--mute:#6B5B4A;--onfield:#FBF5E6;--onpivot:#2B2219;--ok:#3E7A3A;--fh:"IM Fell English SC","Noto Serif Thai",serif;--fb:"Old Standard TT","Noto Sans Thai",serif;--fm:"JetBrains Mono","Noto Sans Thai",monospace;color-scheme:light}
+:root{--line:color-mix(in srgb,var(--ink) 18%,transparent)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.75 var(--fb);overflow-x:clip}
+a{color:var(--field)}
+h1,h2,h3{font-family:var(--fh);color:var(--ink);font-weight:700;line-height:1.3;margin:0 0 .4em}
+h1{font-size:clamp(34px,4.6vw,54px);line-height:1.22}
+h2{font-size:clamp(28px,3.2vw,40px)}
+h3{font-size:22px;color:var(--field);margin-top:1.6em;font-weight:600}
+
+p{margin:.5em 0 .9em;max-width:72ch}
+em{font-style:italic;color:var(--field)}
+code,.mono{font-family:var(--fm);font-size:.86em}
+code{color:var(--ink);background:color-mix(in srgb,var(--field) 10%,transparent);padding:0 4px;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(6px);border-bottom:2px solid var(--ink)}
+header.top .wrap{display:flex;align-items:center;gap:14px;min-height:56px}
+.mark{font-family:var(--fh);font-weight:800;color:var(--onfield);background:var(--field);padding:2px 12px;white-space:nowrap}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+nav.scroll a{flex:none;text-decoration:none;color:var(--mute);font-size:15px;padding:8px 12px}
+nav.scroll a:hover{color:var(--ink);background:color-mix(in srgb,var(--sec) 45%,transparent)}
+nav.scroll a.cur{color:var(--onpivot);background:var(--pivot);font-weight:600}
+.lang{min-height:40px;padding:0 12px;font-weight:700;letter-spacing:.03em}
+.skin{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);white-space:nowrap}
+.skin select{min-height:40px;font:14px var(--fb)}
+.meter{display:flex;align-items:center;gap:8px;font-family:var(--fh);font-weight:700;font-size:15px;color:var(--pro);white-space:nowrap}
+.meter i{display:block;width:80px;height:8px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--pro);transition:width .4s}
+@media(max-width:900px){.meter i{display:none}}
+@media(max-width:600px){.skin span{display:none}}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:center;padding:44px 0 40px;min-height:min(78vh,720px)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}}
+.course{font-size:15px;color:var(--mute);margin-bottom:12px}
+.lede{font-size:18px}
+.parts{display:grid;gap:10px;margin-top:24px}
+.parts a{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;text-decoration:none;padding:8px 12px;background:var(--card);border-left:6px solid var(--sec)}
+.parts a:hover{border-color:var(--pivot)}
+.parts .n{font-family:var(--fh);font-weight:800;font-size:40px;line-height:1;color:var(--pro);white-space:nowrap}
+.parts .t{color:var(--ink);font-weight:600}
+.parts .s{display:block;color:var(--mute);font-size:15px}
+.art{position:relative;padding:26px 26px 0 0}
+.art::before{content:"";position:absolute;right:0;top:0;width:64%;height:72%;background:var(--field)}
+.art::after{content:"";position:absolute;left:-16px;top:8px;width:40px;height:40px;border-radius:50%;background:var(--pro)}
+.art .sq{position:absolute;right:-14px;bottom:30px;width:44px;height:44px;background:var(--pivot)}
+:root:not([data-skin=bauhaus]) .art::before,:root:not([data-skin=bauhaus]) .art::after,:root:not([data-skin=bauhaus]) .art .sq{display:none}
+:root:not([data-skin=bauhaus]) .art{padding:0}
+.art canvas,.art p{position:relative}
+canvas{display:block;width:100%;background:var(--card);border:1.5px solid var(--ink);touch-action:manipulation}
+
+.heroCv{aspect-ratio:4/3}
+section.part{padding:56px 0 32px;border-top:2px solid var(--ink)}
+.tag{display:inline-block;font-size:15px;font-weight:600;color:var(--onpivot);background:var(--pivot);padding:2px 14px;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.lab{background:var(--card);border-left:8px solid var(--field);padding:20px;margin:24px 0}
+.lab>h3:first-child{margin-top:0}
+.labgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px}
+.labgrid.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:820px){.labgrid,.labgrid.eq{grid-template-columns:minmax(0,1fr)}}
+.cap{font-size:14px;color:var(--mute);margin:6px 0 0}
+.cn{font-weight:600;color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0}
+.ctl label{font-size:15px;display:flex;align-items:center;gap:8px}
+button,.btn{font:500 15px var(--fb);color:var(--ink);background:var(--card);border:2px solid var(--ink);min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--sec) 60%,var(--card))}
+button.on{background:var(--field);border-color:var(--field);color:var(--onfield)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--pivot);outline-offset:2px}
+select,input[type=text]{font:16px var(--fm);color:var(--ink);background:var(--panel);border:2px solid var(--ink);min-height:44px;padding:0 10px}
+input[type=range]{accent-color:var(--field);width:150px;min-height:44px}
+.ro{font-family:var(--fm);font-size:14.5px;color:var(--ink);background:var(--panel);border-left:6px solid var(--pro);padding:8px 12px;margin:10px 0;white-space:pre-wrap;line-height:1.65}
+.ro.g{border-color:var(--sec)}
+.formula{display:inline-block;font-family:var(--fh);font-style:italic;font-weight:500;font-size:26px;color:var(--onpivot);background:var(--pivot);padding:4px 18px;margin:12px 0}
+.note{border-left:6px solid var(--sec);padding:8px 14px;margin:16px 0;background:color-mix(in srgb,var(--sec) 28%,transparent)}
+.note.warn{border-color:var(--pro);background:color-mix(in srgb,var(--pro) 10%,transparent)}
+.note b{color:var(--ink)}
+.note.warn b{color:var(--pro)}
+table{border-collapse:collapse;font-family:var(--fm);font-size:15px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:center}
+th{font-weight:600;background:color-mix(in srgb,var(--sec) 30%,transparent)}
+td.hi{outline:3px solid var(--pro);outline-offset:-3px;font-weight:700}
+td.hid{color:transparent}
+.scroll{overflow-x:auto}
+pre{position:relative;background:var(--panel);border-left:6px solid var(--ink);padding:14px 16px;font:14px/1.6 var(--fm);color:var(--ink);overflow-x:auto}
+pre .cm{color:var(--mute)}
+pre button.copy{position:absolute;top:6px;right:6px;min-height:36px;font-size:13px}
+details{background:var(--panel);border:1px solid var(--line);margin:8px 0}
+summary{cursor:pointer;padding:10px 14px;min-height:44px;font-weight:500}
+details>div{padding:0 14px 12px}
+details .ans{color:var(--field);font-weight:500}
+.bloom{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.bloom h4{margin:6px 0;font-size:17px;color:var(--pro);font-weight:700}
+.qin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.qin input{width:150px}
+.fb{font-family:var(--fm);font-size:14px;font-weight:600}
+.fb.ok{color:var(--ok)} .fb.no{color:var(--pro)}
+.row10{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.row10 button,.row10 span{width:44px;height:44px;padding:0;display:grid;place-items:center;font-family:var(--fm);background:#000;color:#fff;border:2px solid #555}
+.row10 button.one,.row10 span.one{background:#F2F2F2;color:#000;border-color:#999}
+.row10 button.bad{border-color:var(--pro);box-shadow:0 0 0 3px var(--pro)}
+.bars{display:grid;gap:5px;font-family:var(--fm);font-size:13px}
+.bars div{display:grid;grid-template-columns:64px minmax(0,1fr) 56px;gap:8px;align-items:center}
+.bars i{display:block;height:14px;background:var(--field)}
+.bars .cur i{background:var(--pro)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
+.pipe span{background:var(--card);border:2px solid var(--ink);padding:6px 10px;font-weight:500}
+.pipe s{text-decoration:none;color:var(--pro);font-weight:700}
+.pipe small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.verdict{font-family:var(--fh);font-weight:700;font-size:22px;color:var(--pro)}
+.done{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:15px;font-weight:500}
+.done input{width:22px;height:22px;accent-color:var(--pro)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 24px;font-size:15px}
+.gloss div{padding:6px 0;border-bottom:1px dotted var(--line)}
+.gloss b{font-weight:600}
+.cbar{display:flex;align-items:center;gap:8px;font:13px var(--fm);color:var(--mute);margin-top:4px}
+.cbar i{flex:1;max-width:220px;height:10px;background:linear-gradient(90deg,#3B4CC0,#628AEA,#8DB0FE,#B9D0F9,#DDDCDC,#F5C4AC,#F4987A,#DD5F4B,#B40426)}
+footer{border-top:2px solid var(--ink);padding:28px 0 60px;color:var(--mute);font-size:14px}
+ul.k{padding-left:1.2em} ul.k li{margin:4px 0}
+@media(max-width:600px){body{font-size:16px}.formula{font-size:21px}table{font-size:13px}th,td{padding:4px 6px}.art{padding:16px 16px 0 0}}
+
+/* ---- Sci-fi Hologram HUD ---- */
+[data-skin=holo] body{background:radial-gradient(ellipse 90% 60% at 50% 0,#0D2638 0,rgba(4,9,15,0) 70%),radial-gradient(rgba(95,212,255,.10) 1px,transparent 1.2px) 0 0/22px 22px,#04090F;font-weight:500}
+[data-skin=holo] h1,[data-skin=holo] h2,[data-skin=holo] h3,[data-skin=holo] .tag,[data-skin=holo] .mark{text-transform:uppercase;letter-spacing:.05em}
+[data-skin=holo] h1,[data-skin=holo] h2{text-shadow:0 0 16px rgba(95,212,255,.45)}
+[data-skin=holo] .lab,[data-skin=holo] .ro,[data-skin=holo] pre,[data-skin=holo] details,[data-skin=holo] .note{border:1px solid rgba(95,212,255,.35);background-image:linear-gradient(var(--field),var(--field)),linear-gradient(var(--field),var(--field)),linear-gradient(var(--field),var(--field)),linear-gradient(var(--field),var(--field));background-size:14px 2px,2px 14px,14px 2px,2px 14px;background-position:0 0,0 0,100% 100%,100% 100%;background-repeat:no-repeat}
+[data-skin=holo] .lab{background-color:rgba(7,19,29,.85)}
+[data-skin=holo] .ro,[data-skin=holo] pre,[data-skin=holo] details{background-color:var(--panel)}
+[data-skin=holo] .note{background-color:rgba(18,80,107,.25)}
+[data-skin=holo] .note.warn{border-color:rgba(255,159,67,.5)}
+[data-skin=holo] button,[data-skin=holo] select,[data-skin=holo] input[type=text]{border-width:1px;border-color:rgba(95,212,255,.6);color:var(--field)}
+[data-skin=holo] canvas{border:1px solid rgba(95,212,255,.45);box-shadow:0 0 24px rgba(95,212,255,.12)}
+[data-skin=holo] header.top,[data-skin=holo] section.part,[data-skin=holo] footer{border-color:rgba(95,212,255,.4)}
+[data-skin=holo] .formula{background:transparent;color:var(--field);border:1px solid rgba(95,212,255,.5)}
+/* ---- Blueprint ---- */
+[data-skin=blueprint] body{background:linear-gradient(rgba(231,240,249,.07) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(231,240,249,.07) 1px,transparent 1px) 0 0/24px 24px,radial-gradient(ellipse at 30% 20%,#2A58A6,#18336B 75%)}
+[data-skin=blueprint] h1,[data-skin=blueprint] h2,[data-skin=blueprint] h3{font-weight:400;letter-spacing:.02em}
+[data-skin=blueprint] .lab{border:3px double rgba(231,240,249,.7);background:rgba(26,60,120,.75)}
+[data-skin=blueprint] .tag{background:transparent;color:var(--ink);border:3px double var(--ink)}
+[data-skin=blueprint] .formula{background:transparent;color:var(--ink);border:3px double var(--ink)}
+[data-skin=blueprint] .note{background:rgba(231,240,249,.06);border-left:3px double var(--ink)}
+[data-skin=blueprint] .note.warn{border-left-color:var(--pro)}
+[data-skin=blueprint] button,[data-skin=blueprint] select,[data-skin=blueprint] input[type=text]{border-width:1.5px;border-color:var(--ink);background:transparent}
+[data-skin=blueprint] button.on{background:var(--ink);color:var(--onfield)}
+[data-skin=blueprint] canvas{border:1.5px solid var(--ink)}
+[data-skin=blueprint] nav.scroll a.cur{background:transparent;color:var(--ink);box-shadow:inset 0 -3px 0 var(--pivot)}
+/* ---- Tilt-Shift Miniature ---- */
+[data-skin=tilt] body{background:linear-gradient(180deg,#DCEFF7 0,#FBF6EC 420px)}
+[data-skin=tilt] h1,[data-skin=tilt] h2{font-weight:800}
+[data-skin=tilt] .lab{border:none;border-radius:16px;box-shadow:0 10px 30px rgba(31,95,191,.12),0 2px 0 rgba(38,50,56,.08)}
+[data-skin=tilt] .tag{border-radius:6px;background:#1E7B4A;color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px #1E7B4A;font-weight:800}
+[data-skin=tilt] .formula{border-radius:8px}
+[data-skin=tilt] button,[data-skin=tilt] select,[data-skin=tilt] input[type=text]{border-radius:999px;border-width:2px}
+[data-skin=tilt] button.on{box-shadow:0 4px 12px rgba(31,95,191,.35)}
+[data-skin=tilt] canvas{border-radius:12px;border:none;box-shadow:0 6px 18px rgba(38,50,56,.18)}
+[data-skin=tilt] .heroCv{filter:saturate(1.15)}
+[data-skin=tilt] .ro,[data-skin=tilt] pre,[data-skin=tilt] details,[data-skin=tilt] .note,[data-skin=tilt] .parts a{border-radius:10px}
+[data-skin=tilt] .mark{border-radius:6px}
+/* ---- Comic History Cartoon ---- */
+[data-skin=comic] body{background:repeating-linear-gradient(0deg,rgba(43,34,25,.025) 0 1px,transparent 1px 3px),#F1E8D2}
+[data-skin=comic] h1,[data-skin=comic] h2{letter-spacing:.03em}
+[data-skin=comic] .lab{border:3px solid var(--ink);background:var(--card);box-shadow:6px 6px 0 rgba(43,34,25,.28)}
+[data-skin=comic] canvas{border:2.5px solid var(--ink);box-shadow:4px 4px 0 rgba(43,34,25,.22)}
+[data-skin=comic] .tag{background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 rgba(43,34,25,.3);font-family:var(--fh)}
+[data-skin=comic] button,[data-skin=comic] select{border-width:2.5px;box-shadow:2px 2px 0 var(--ink)}
+[data-skin=comic] button.on{background:var(--pro);border-color:var(--ink);color:#FBF5E6}
+[data-skin=comic] .note{border:2px solid var(--ink);border-left-width:6px;background:var(--panel);box-shadow:3px 3px 0 rgba(43,34,25,.2)}
+[data-skin=comic] .formula{border:2px solid var(--ink);box-shadow:3px 3px 0 rgba(43,34,25,.3)}
+[data-skin=comic] .ro,[data-skin=comic] pre{border:2px solid var(--ink);border-left-width:6px}
+</style>
+<script>try{const o=JSON.parse(localStorage.getItem('ipcv-l06-v1')||'{}'),k=o.skin;document.documentElement.dataset.skin=['bauhaus','holo','blueprint','tilt','comic'].includes(k)?k:'bauhaus';if(o.lang==='en')document.documentElement.lang='en'}catch(e){document.documentElement.dataset.skin='bauhaus'}</script>
+<style>/* web layer (build_site.py): link back to the index, section links on a phone */
+.home{flex:none;display:grid;place-items:center;width:40px;height:40px;font-size:20px;line-height:1;text-decoration:none;color:var(--ink);border:2px solid var(--ink)}
+.home:hover{background:color-mix(in srgb,var(--sec) 60%,var(--card))}
+.homeline{padding-top:18px;font-size:15px}
+.homeline a{display:inline-block;padding:6px 0}
+.homeline+.hero{padding-top:20px}
+[data-skin=tilt] .home{border-radius:999px}
+[data-skin=holo] .home{border:1px solid rgba(95,212,255,.6);color:var(--field)}
+header.top .skin span{display:none}
+header.top .wrap{gap:10px}
+header.top nav.scroll a{padding:8px}
+header.top .skin select{width:130px}
+header.top .meter i{width:56px}
+@media(max-width:9999px){
+ header.top .wrap{flex-wrap:wrap;gap:6px 10px;padding-top:6px}
+ header.top nav.scroll{order:9;flex:0 0 100%}
+ header.top nav.scroll a{padding:9px 12px}
+ header.top .lang{margin-left:auto}
+ html{scroll-padding-top:116px}
+}
+@media(max-width:600px){header.top .skin select{width:118px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<span class="mark">L06</span>
+<nav class="scroll" id="nav">
+<a data-t="t1" href="#intro">บทนำ</a><a data-t="t2" href="#feat">ส่วนที่ 1 · คุณลักษณะ</a><a data-t="t3" href="#match">ส่วนที่ 2 · การจับคู่</a><a data-t="t4" href="#homog">ส่วนที่ 3 · RANSAC</a><a data-t="t5" href="#pano">ส่วนที่ 4 · พาโนรามา</a><a data-t="t6" href="#pipeline">ไปป์ไลน์</a><a data-t="t7" href="#quiz">แบบทดสอบ</a><a data-t="t8" href="#summary">สรุป</a>
+</nav>
+<button class="lang" id="langBtn" type="button">EN</button><label class="skin"><span data-t="t9">ธีม</span><select aria-label="เลือกธีม" data-ta="a229" id="skin"><option value="bauhaus">Bauhaus</option><option value="holo">Sci-fi Hologram HUD</option><option value="blueprint">Blueprint</option><option value="tilt">Tilt-Shift Miniature</option><option value="comic">Comic History Cartoon</option></select></label>
+<span class="meter" title="ความคืบหน้าของบทเรียน"><i><b id="mbar"></b></i><span id="mtxt">0%</span></span>
+</div></header>
+<main class="wrap">
+<div class="hero" id="top">
+<div data-t="t10">
+<div class="course">การประมวลผลภาพและคอมพิวเตอร์วิทัศน์ (Image Processing and Computer Vision) · บทเรียนด้วยตนเอง บทที่ 6</div>
+<h1>คู่จุดที่ถูกต้องเป็นฝ่ายกำหนดเรขาคณิต แม้คู่ที่ผิดจะปะปนอยู่</h1>
+<p class="lede">คุณลักษณะเฉพาะที่และการมองเห็นเชิงเรขาคณิต — ตรวจหาจุดสำคัญ บรรยายลักษณะ จับคู่ แล้วประมาณโฮโมกราฟีด้วย RANSAC ทุกภาพและทุกตัวเลขในบทเรียนนี้คำนวณแบบเรียลไทม์ ลองปรับค่าแล้วสังเกตผลได้ทันที</p>
+<div class="parts">
+<a href="#feat"><span aria-label="ส่วนที่ 1" class="n" data-ta="a230">1</span><span><span class="t">จุดสนใจและตัวบรรยายลักษณะ</span><span class="s">Harris · ปริภูมิสเกลและ DoG · SIFT · ORB</span></span></a>
+<a href="#match"><span aria-label="ส่วนที่ 2" class="n" data-ta="a231">2</span><span><span class="t">การจับคู่คุณลักษณะ</span><span class="s">เพื่อนบ้านใกล้ที่สุดและการทดสอบอัตราส่วนของ Lowe</span></span></a>
+<a href="#homog"><span aria-label="ส่วนที่ 3" class="n" data-ta="a232">3</span><span><span class="t">โฮโมกราฟีและ RANSAC</span><span class="s">ลำดับชั้นของการแปลง · DLT · การลงคะแนนของคู่สอดคล้อง</span></span></a>
+<a href="#pano"><span aria-label="ส่วนที่ 4" class="n" data-ta="a233">4</span><span><span class="t">ภาพพาโนรามาและการปรับเทียบกล้อง</span><span class="s">การผสานภาพ · K และความผิดเพี้ยนของเลนส์</span></span></a>
+</div>
+</div>
+<div>
+<div class="art"><span class="sq"></span><canvas aria-label="RANSAC สุ่มสองจุดเพื่อสร้างเส้นสมมติฐานแล้วนับคู่สอดคล้อง เส้นที่ได้คะแนนสูงสุดผ่านกลุ่มจุดจริงโดยไม่ถูกจุดผิดพลาดดึง" class="heroCv" data-ta="a234" id="heroCv"></canvas></div>
+<p class="cap" data-t="t11">RANSAC สุ่มสองจุดเพื่อสร้างเส้นสมมติฐาน แล้วนับจุดที่อยู่ในแถบค่าขีดแบ่ง เส้น<span class="cn" data-k="pro">สีชมพูแดง</span>คือสมมติฐานที่ได้คะแนนสูงสุดจนถึงรอบปัจจุบัน ส่วนเส้นประคือผลของกำลังสองน้อยที่สุดที่ถูกจุดผิดพลาดดึงออกไป</p>
+</div>
+</div>
+<section class="part" id="intro">
+<span class="tag" data-t="t12">บทนำ</span>
+<h2 data-t="t13">ภาพสองภาพเป็นฉากเดียวกันหรือไม่ และการแปลงใดเชื่อมสองมุมมอง</h2>
+<div class="cols" data-t="t14">
+<div>
+<p>บทที่ 1–5 ประมวลผลภาพทีละภาพ ในบทนี้จะเชื่อมโยงภาพสองภาพของฉากเดียวกัน: จุดใดสมนัยกัน และการแปลงหนึ่งเดียวใดเชื่อมมุมมองทั้งสอง กลไกนี้เป็นพื้นฐานของภาพพาโนรามา AR การระบุตำแหน่งของหุ่นยนต์ (Robot Localization) และการมองเห็น 3 มิติ</p>
+<p>บทที่ 3 ใช้โฮโมกราฟีที่ทราบค่าจากมุม 4 จุดที่มนุษย์คลิกเลือก ในบทนี้เครื่องหาคู่จุดสมนัยเองหลายร้อยคู่ ซึ่งบางคู่ผิด แต่ยังได้ H ที่ถูกต้องด้วยการลงคะแนนคัดคู่ผิดพลาดออก ขั้นสุดท้ายใช้กลไกการแปลงภาพเดิมจากบทที่ 3</p>
+<div class="note"><b>แนวคิดหลัก</b> คุณลักษณะเฉพาะที่ (Local Features) ตอบว่า "จุดใดจับคู่กันได้" ส่วนการมองเห็นเชิงเรขาคณิต (Geometric Vision) ตอบว่า "มุมมองทั้งสองสัมพันธ์กันอย่างไร"</div>
+</div>
+<div>
+<h3 style="margin-top:0">ผลลัพธ์การเรียนรู้ (CLO 1 · 4)</h3>
+<ul class="k">
+<li><b>ตรวจหาและบรรยายลักษณะ</b> — อธิบายคุณสมบัติของจุดสนใจที่ดี ตรวจหามุมด้วย Harris และอธิบายความไม่แปรเปลี่ยนตามสเกลและการหมุนของ SIFT ได้</li>
+<li><b>จับคู่อย่างน่าเชื่อถือ</b> — จับคู่ตัวบรรยายลักษณะระหว่างภาพ และคัดคู่ที่กำกวมออกด้วยการทดสอบอัตราส่วนของ Lowe (NNDR) ได้</li>
+<li><b>ประมาณค่าอย่างทนทาน</b> — จำแนกการแปลง 2 มิติตามลำดับชั้นของการแปลง และประมาณโฮโมกราฟีด้วย DLT ภายใน RANSAC ได้</li>
+<li><b>สร้างระบบ</b> — ประกอบไปป์ไลน์การต่อภาพพาโนรามาด้วย OpenCV และปรับเทียบกล้องเพื่อหา K และค่าความผิดเพี้ยนได้</li>
+</ul>
+</div>
+</div>
+<h3 data-t="t15">จำนวนคู่ที่เหลือในแต่ละขั้นของไปป์ไลน์ (ภาพคู่จริงในเอกสารบรรยาย)</h3>
+<div class="bars" id="scopeBars"></div>
+<p class="cap" data-t="t16">ความยาวแท่งเป็นสัดส่วนกับจำนวนคู่ · ตรวจหาได้ 993 จุดในภาพ A และ 434 จุดในภาพ B · ขั้นสุดท้ายรายงานมัธยฐานของความคลาดเคลื่อนจากการฉายกลับ 0.18 px</p>
+<label class="done"><input data-done="intro" type="checkbox"/><span data-t="t17"> ศึกษาบทนำแล้ว</span></label>
+</section>
+<!-- ===================== PART 1 ===================== -->
+<section class="part" id="feat">
+<span class="tag" data-t="t18">ส่วนที่ 1 · ≈ 30 นาที</span>
+<h2 data-t="t19">จุดสนใจและตัวบรรยายลักษณะที่ไม่แปรเปลี่ยน</h2>
+<div class="cols" data-t="t20">
+<div>
+<p><b>จุดสนใจ (Interest Point)</b> หรือ <b>จุดสำคัญ (Keypoint)</b> คือตำแหน่งที่ตรวจพบซ้ำได้ (Repeatability) หลังการเลื่อน การหมุน การย่อ/ขยาย และความสว่างเปลี่ยน และโดดเด่น (Distinctiveness) จนบริเวณข้างเคียงแยกจุดนั้นออกจากจุดอื่นได้ บริเวณเรียบไม่เปลี่ยนแปลงในทุกทิศทาง ขอบเปลี่ยนแปลงเพียงทิศทางเดียว ส่วน<b>มุม</b>เปลี่ยนแปลงมากในทุกทิศทางจึงเหมาะสมที่สุด</p>
+<p>Harris รวบรวมผลคูณของเกรเดียนต์ภายในหน้าต่างเป็น<b>เทนเซอร์โครงสร้าง (Structure Tensor)</b> M ค่าลักษณะเฉพาะ (Eigenvalue) λ₁, λ₂ วัดการเปลี่ยนแปลงตามสองทิศทางที่เป็นอิสระต่อกัน</p>
+<div class="formula">R = det(M) − α · trace(M)²</div>
+<p>R ≫ 0 คือมุม · R &lt; 0 คือขอบ · |R| ≈ 0 คือบริเวณเรียบ (α ≈ 0.04–0.06) เนื่องจาก det(M) = λ₁λ₂ และ trace(M) = λ₁ + λ₂ จึงไม่ต้องหาค่าลักษณะเฉพาะโดยตรง</p>
+</div>
+<div>
+<p>Harris ไม่แปรเปลี่ยนตามการหมุน แต่แปรเปลี่ยนตามสเกล: หน้าต่างมีขนาดคงที่ มุมที่ถูกย่อจะกลายเป็นเส้นโค้งเรียบ และมุมที่ถูกขยายจะเห็นเพียงขอบตรง <b>ปริภูมิสเกล (Scale Space)</b> แก้ปัญหานี้ด้วยชุดภาพเบลอหลายระดับ และ<b>ผลต่างของเกาส์เซียน (DoG)</b> ซึ่งตอบสนองสูงสุดต่อบล็อบ (Blob) ที่มีขนาดสอดคล้องกับ σ</p>
+<div class="formula">DoG(x, y, σ) = L(x, y, kσ) − L(x, y, σ)</div>
+<p>SIFT ใช้สี่ขั้นตอน: ตรวจหาค่าสูงสุดหรือต่ำสุดเฉพาะที่ (Extremum) ใน DoG (เทียบกับพิกเซลข้างเคียง 26 จุด) ระบุตำแหน่งระดับต่ำกว่าพิกเซลและคัดจุดที่มีคอนทราสต์ต่ำหรือคล้ายขอบออก กำหนดทิศทางหลัก แล้วบรรยายลักษณะด้วย 4 × 4 เซลล์ × 8 ช่อง = 128 มิติ ส่วน ORB ใช้ FAST บนพีระมิดภาพ ทิศทางจากจุดศูนย์กลางความเข้ม และ BRIEF ที่หมุนตามทิศทาง ได้สตริงไบนารี 256 บิตที่จับคู่ด้วยระยะแฮมมิง</p>
+</div>
+</div>
+<div class="lab" id="harLab">
+<h3 data-t="t21">ห้องทดลอง 1.1 · ค่าตอบสนอง Harris บนแพตช์ 5 × 5</h3>
+<p class="cap" data-t="t22">คลิกพิกเซลของแพตช์เพื่อสลับค่า 0 → 50 → 100 · ผลต่างกลาง (Central Difference) Iₓ = (I[x+1] − I[x−1]) / 2 · หน้าต่าง 3 × 3 กลางแพตช์ (กรอบ<span class="cn" data-k="piv">สีเหลือง</span>) น้ำหนักเท่ากัน · พิกเซลขอบแพตช์มีเกรเดียนต์เป็น 0 ตามตัวอย่างคำนวณในเอกสารบรรยาย</p>
+<div class="ctl">
+<span data-t="t23">แพตช์:</span>
+<button data-hp="flat" data-t="t24">บริเวณเรียบ</button>
+<button data-hp="edge" data-t="t25">ขอบแนวตั้ง</button>
+<button data-hp="corner" data-t="t26">มุมรูปตัว L</button>
+<button data-hp="diag" data-t="t27">ขอบแนวทแยง</button>
+<label><span>α </span><select id="hAl"><option>0.04</option><option>0.05</option><option>0.06</option></select></label>
+</div>
+<div class="labgrid eq">
+<div><canvas id="hP" style="aspect-ratio:1;max-width:400px;margin:0 auto"></canvas><p class="cap" data-t="t28">แพตช์ I: 0 = ดำ ถึง 100 = ขาว · ตัวเลขคือค่าความเข้ม</p></div>
+<div><canvas id="hL" style="aspect-ratio:1;max-width:400px;margin:0 auto"></canvas><p class="cap" data-t="t29">การจำแนกในปริภูมิ (λ₁, λ₂) · เส้นตรงสองเส้นคือ R = 0 · จุด<span class="cn" data-k="pro">สีชมพูแดง</span>คือแพตช์ปัจจุบัน</p></div>
+</div>
+<div class="labgrid eq">
+<div class="scroll"><table id="hIx"></table></div>
+<div class="scroll"><table id="hIy"></table></div>
+</div>
+<div class="ro" id="hRo"></div>
+<div class="note" data-t="t30"><b>🔮 ลองทายก่อนปรับค่า</b> เริ่มจาก "ขอบแนวตั้ง" แล้วคลิกให้พิกเซลในแถวบนสุดเป็น 0 ทั้งแถว — R จะยังเป็นลบหรือเปลี่ยนเป็นบวก และ λ₂ จะเปลี่ยนจาก 0 หรือไม่</div>
+</div>
+<div class="lab">
+<h3 data-t="t31">ตัวอย่างคำนวณ 6.1 · ค่าตอบสนอง Harris ของแพตช์สามแบบ</h3>
+<p data-t="t32">แพตช์ 5 × 5 สามแบบ: บริเวณเรียบ (ค่า 100 ทั้งหมด) ขอบ (ขั้นบันไดแนวตั้ง) และมุม (ขั้นบันไดรูปตัว L) ใช้ผลต่างกลาง หน้าต่าง 3 × 3 และ α = 0.04 — เครื่องหมายของ R เพียงอย่างเดียวแยกทั้งสามกรณีได้</p>
+<div class="note"><b data-t="t33">🔮 ลองทายก่อนดูเฉลย</b><span data-t="t34"> แพตช์ใดให้ R เป็นลบ
+      </span><div class="ctl" id="w1Pred"><button data-a="0" data-t="t35">บริเวณเรียบ</button><button data-a="1" data-t="t36">ขอบ</button><button data-a="2" data-t="t37">มุม</button><span class="fb" id="w1PredFb"></span></div>
+</div>
+<div class="scroll"><table id="w1T"></table></div>
+<div class="ctl"><button id="w1Next"><span data-t="t38">แสดงแพตช์ถัดไป</span></button><button id="w1All"><span data-t="t39">แสดงทั้งหมด</span></button><button id="w1Reset"><span data-t="t40">เริ่มใหม่</span></button></div>
+</div>
+<div class="lab" id="dogLab">
+<h3 data-t="t41">ห้องทดลอง 1.2 · ปริภูมิสเกลและสเกลเฉพาะตัวจาก DoG</h3>
+<p data-t="t42">ภาพทดสอบคือบล็อบสว่างรูปวงกลมรัศมี r บนพื้นดำ ขนาด 81 × 81 เบลอด้วยเกาส์เซียนแบบเดียวกับ <code>cv2.GaussianBlur</code> แล้วคำนวณ DoG = L(kσ) − L(σ) ด้วย k = 1.6 ที่จุดศูนย์กลางบล็อบ ไล่ σ ตั้งแต่ 1 ถึง 8 ทีละ 0.25 สเกลเฉพาะตัว σ* คือ σ ที่ |DoG| สูงสุด</p>
+<div class="ctl">
+<span data-t="t43">รัศมีบล็อบ:</span>
+<button data-dr="4">r = 4</button><button data-dr="6">r = 6</button><button data-dr="8">r = 8</button>
+<label><span>r </span><input id="dR" max="12" min="2" type="range" value="4"/><span class="mono" id="dRV"></span></label>
+<label><span data-t="t44">σ ที่แสดง </span><input id="dS" max="8" min="1" step="0.25" type="range" value="2.25"/><span class="mono" id="dSV"></span></label>
+</div>
+<div class="labgrid eq">
+<div><canvas id="dA" style="aspect-ratio:2/1"></canvas><p class="cap" data-t="t45">ซ้าย: บล็อบ (0 = ดำ, 1 = ขาว) · ขวา: DoG ที่ σ ที่แสดง (แผนที่สี coolwarm: น้ำเงิน = ลบ, เทา = 0, แดง = บวก)</p><div class="cbar">−max<i></i>+max</div></div>
+<div><canvas id="dB" style="aspect-ratio:3/2"></canvas><p class="cap" data-t="t46">|DoG| ที่จุดศูนย์กลางเทียบกับ σ · วงกลมขาวขอบดำ = σ* · เส้น<span class="cn" data-k="piv">สีเหลือง</span> = σ ที่แสดง</p></div>
+</div>
+<div class="ro" id="dRo"></div>
+<div class="note" data-t="t47"><b>🔮 ลองทายก่อนปรับค่า</b> บล็อบ r = 4 ให้ σ* = 2.25 ถ้าถ่ายโปสเตอร์ใกล้ขึ้นจนบล็อบมีรัศมี 8 σ* จะเป็นเท่าใด และสิ่งนี้ทำให้ SIFT ตรวจพบจุดเดิมได้อย่างไร</div>
+<div class="note warn" data-t="t48"><b>⚠️ ความเข้าใจผิดที่พบบ่อย</b> สูตรและตัวเลขต้องใช้ค่าคงที่เดียวกัน ชุดภาพเบลอในเอกสารบรรยายคูณ σ ทีละ √2 (1.6 → 2.26 → 3.2 → 4.53) แต่ตัวอย่าง σ* ใช้ DoG ที่ k = 1.6 ซึ่งให้ 2.25 / 3.50 / 4.50 ถ้าเปลี่ยน k เป็นค่าอื่น ค่า σ* ที่ได้จะเปลี่ยนตาม</div>
+</div>
+<div class="note" data-t="t49"><b>จำนวนจุดจริงในเอกสารบรรยาย</b> SIFT พบจุดตัวเลือก 1,426 จุด คัดจุดคอนทราสต์ต่ำออกเหลือ 905 จุด และคัดจุดแบบขอบออกเหลือ 651 จุด เมื่อหมุนภาพ 35° และย่อเป็น 0.6 เท่า ยังจับคู่ได้ 250 จาก 651 จุด</div>
+<div class="lab" id="siftLab">
+<h3 data-t="t50">ห้องทดลอง 1.3 · จากเกรเดียนต์ในหนึ่งเซลล์สู่ฮิสโทแกรม 8 ช่องและเวกเตอร์หนึ่งหน่วย</h3>
+<p class="cap" data-t="t51">เซลล์ 4 × 4 จากตัวอย่างคำนวณในเอกสารบรรยาย · ลูกศร<span class="cn" data-k="field">สีน้ำเงิน</span>คือเกรเดียนต์ของแต่ละพิกเซล (ผลต่างกลาง ขอบเซลล์ใช้ค่าพิกเซลขอบซ้ำ) · พิกเซลกรอบ<span class="cn" data-k="piv">สีเหลือง</span>คือพิกเซลที่คำนวณด้วยมือในเอกสารบรรยาย · ทิศทางวัดในระบบพิกัดภาพ (แกน y ชี้ลง)</p>
+<div class="ctl">
+<button id="sC2"><span data-t="t52">คอนทราสต์ × 2</span></button>
+<button id="sB50"><span data-t="t53">ความสว่าง + 50</span></button>
+<button id="sRot"><span data-t="t54">หมุนเซลล์ 90°</span></button>
+<button id="sReset"><span data-t="t55">เซลล์เดิม</span></button>
+</div>
+<div class="labgrid eq">
+<div><canvas id="sA" style="aspect-ratio:1;max-width:400px;margin:0 auto"></canvas><p class="cap" data-t="t56">ค่าความเข้ม 0 = ดำ ถึง 255 = ขาว</p></div>
+<div><canvas id="sB" style="aspect-ratio:4/3"></canvas><p class="cap" data-t="t57">แท่งทึบ = ผลรวมขนาดเกรเดียนต์ในแต่ละช่อง 45° · ตัวเลขบนแท่ง = ค่าหลังนอร์มัลไลซ์เป็นเวกเตอร์หนึ่งหน่วย</p></div>
+</div>
+<div class="ro" id="sRo"></div>
+<div class="note" data-t="t58"><b>🔮 ลองทายก่อนปรับค่า</b> กด "คอนทราสต์ × 2" ฮิสโทแกรมจะสูงขึ้นสองเท่า แต่เวกเตอร์หนึ่งหน่วยจะเปลี่ยนหรือไม่ แล้วถ้ากด "หมุนเซลล์ 90°" ช่องของฮิสโทแกรมจะเลื่อนไปกี่ช่อง</div>
+<div class="note" data-t="t59"><b>เหตุใดจึงไม่แปรเปลี่ยน</b> การบวกค่าความสว่างคงที่ไม่เปลี่ยนเกรเดียนต์ การคูณคอนทราสต์ขยายทุกค่าเท่ากันซึ่งการนอร์มัลไลซ์ตัดออก ส่วนการหมุนเลื่อนช่องของฮิสโทแกรม SIFT จึงวัดทุกทิศทางเทียบกับทิศทางหลักของจุดสำคัญก่อน</div>
+</div>
+<div class="lab" id="surfLab">
+<h3 data-t="t60">ห้องทดลอง 1.4 · SURF: ภาพอินทิกรัลและผลรวมบนสี่เหลี่ยม</h3>
+<p data-t="t61">SURF ใช้โครงสร้างแบบเดียวกับ SIFT แต่แทนเกาส์เซียนด้วย<b>ตัวกรองสี่เหลี่ยม (Box Filter)</b> ซึ่งคำนวณจาก<b>ภาพอินทิกรัล (Integral Image)</b> S โดย S(y, x) คือผลรวมของทุกพิกเซลที่อยู่เหนือและซ้ายของตำแหน่งนั้น ผลรวมบนสี่เหลี่ยมใดก็ตามจึงอ่านค่าเพียง 4 ครั้ง</p>
+<div class="formula" data-t="t62">ผลรวม = D − B − C + A</div>
+<p class="cap" data-t="t63">คลิกภาพซ้ายครั้งแรกเพื่อเลือกมุมหนึ่งของสี่เหลี่ยม และคลิกครั้งที่สองเพื่อเลือกมุมตรงข้าม · ค่ามากแสดงสว่างกว่าในทั้งสองภาพ</p>
+<div class="ctl"><button id="iS"><span data-t="t64">สี่เหลี่ยม 2 × 2</span></button><button id="iM"><span data-t="t65">สี่เหลี่ยม 3 × 4</span></button><button id="iL"><span data-t="t66">ทั้งภาพ 6 × 6</span></button></div>
+<div class="labgrid eq">
+<div><canvas id="iA" style="aspect-ratio:1;max-width:400px;margin:0 auto"></canvas><p class="cap" data-t="t67">ภาพ I ขนาด 6 × 6 · กรอบ<span class="cn" data-k="piv">สีเหลือง</span>คือสี่เหลี่ยมที่เลือก</p></div>
+<div><canvas id="iB" style="aspect-ratio:1;max-width:400px;margin:0 auto"></canvas><p class="cap" data-t="t68">ภาพอินทิกรัล S ขนาด 7 × 7 (แถวและคอลัมน์แรกเป็น 0 เช่นเดียวกับ <code>cv2.integral</code>) · กรอบ<span class="cn" data-k="pro">สีชมพูแดง</span>คือค่าที่อ่าน 4 ตำแหน่ง</p></div>
+</div>
+<div class="ro" id="iRo"></div>
+<div class="note" data-t="t69"><b>🔮 ลองทายก่อนปรับค่า</b> เปลี่ยนสี่เหลี่ยมจาก 2 × 2 เป็น 6 × 6 จำนวนครั้งที่อ่านค่าจากภาพอินทิกรัลจะเพิ่มขึ้นกี่เท่า</div>
+<div class="note" data-t="t70"><b>ผลต่อ SURF</b> ต้นทุนไม่ขึ้นกับขนาดตัวกรอง SURF จึงขยายตัวกรอง 9 → 15 → 21 → 27 พิกเซลบนภาพเดิมแทนการย่อภาพ ตรวจหาบล็อบด้วย det(H) = DxxDyy − (0.9·Dxy)² และใช้ตัวบรรยายลักษณะ 4 × 4 เซลล์ × 4 ค่า = 64 มิติ (SIFT ใช้ 128 มิติ)</div>
+</div>
+<div class="lab" id="orbLab">
+<h3 data-t="t71">ห้องทดลอง 1.5 · ORB: การทดสอบมุมของ FAST และระยะแฮมมิง</h3>
+<p class="cap" data-t="t72">ซ้าย: วงแหวน 16 พิกเซลรัศมี 3 รอบพิกเซลกลาง Iₚ = 30 · คลิกพิกเซลบนวงแหวนเพื่อสลับค่า 5 → 30 → 60 · สว่างกว่าเมื่อ I &gt; Iₚ + t และมืดกว่าเมื่อ I &lt; Iₚ − t · ตัวเลขมุมช่องคือลำดับพิกเซล 1–16</p>
+<div class="ctl">
+<span data-t="t73">วงแหวน:</span>
+<button data-fp="ex" data-t="t74">ตัวอย่างสไลด์ (11 จุดติดกัน)</button>
+<button data-fp="edge" data-t="t75">ขอบตรง</button>
+<button data-fp="noise" data-t="t76">จุดกระจาย</button>
+<label><span>t </span><input id="fT" max="40" min="5" step="5" type="range" value="20"/><span class="mono" id="fTV"></span></label>
+<label><span>N </span><select id="fN"><option>9</option><option>12</option></select></label>
+</div>
+<div class="labgrid eq">
+<div><canvas id="fA" style="aspect-ratio:1;max-width:400px;margin:0 auto"></canvas></div>
+<div>
+<div class="ro" id="fRo"></div>
+<h3 data-t="t77" style="margin-top:8px">ระยะแฮมมิงเทียบกับระยะแบบยุคลิดของไบต์</h3>
+<p class="cap" data-t="t78">คลิกบิตเพื่อสลับค่า · สีขาว = บิต 1 · สีดำ = บิต 0 · กรอบ<span class="cn" data-k="pro">สีชมพูแดง</span> = บิตที่ต่างกัน (ผลของ XOR)</p>
+<div class="ctl"><button data-hb="0" data-t="t79">127 กับ 128</button><button data-hb="1" data-t="t80">0 กับ 1</button><button data-hb="2" data-t="t81">178 กับ 150</button><button data-hb="3" data-t="t82">11001010 กับ 01001110</button></div>
+<div class="row10" id="bA"></div>
+<div class="row10" id="bB"></div>
+<div class="ro g" id="bRo"></div>
+</div>
+</div>
+<div class="note warn" data-t="t83"><b>⚠️ ความเข้าใจผิดที่พบบ่อย</b> 127 กับ 128 ต่างกันเพียง 1 เมื่อมองเป็นตัวเลข แต่ทั้ง 8 บิตกลับค่า ตัวบรรยายลักษณะแบบไบนารีแต่ละบิตคือผลการเปรียบเทียบความสว่างหนึ่งคู่ ระยะที่มีความหมายจึงเป็นจำนวนบิตที่ต่างกัน ถ้าใช้ NORM_L2 กับ ORB โค้ดยังทำงานได้โดยไม่มีข้อความเตือน แต่การจับคู่ผิดความหมาย</div>
+</div>
+<div class="lab" id="brLab">
+<h3 data-t="t84">ห้องทดลอง 1.6 · ORB: เหตุใด BRIEF จึงต้องหมุนตามทิศทางของแพตช์</h3>
+<p data-t="t85">BRIEF เปรียบเทียบความสว่างของพิกเซล 256 คู่ ได้บิต 1 เมื่อ I(p) &lt; I(q) เมื่อแพตช์หมุนแต่ตำแหน่งคู่คงที่ บิตจำนวนมากจึงกลับค่า ORB หาทิศทาง θ จากจุดศูนย์กลางความเข้ม (Intensity Centroid) แล้วหมุนตำแหน่งคู่ตาม θ ก่อนเปรียบเทียบ (Steering)</p>
+<div class="ctl"><label><span data-t="t86">มุมที่หมุนแพตช์ </span><input id="brA" max="180" min="0" step="5" type="range" value="40"/><span class="mono" id="brAV"></span></label></div>
+<div class="labgrid">
+<div><canvas id="brP" style="aspect-ratio:2/1"></canvas><p class="cap" data-t="t87">แพตช์สังเคราะห์ 31 × 31 (0 = ดำ ค่ามาก = สว่าง) · ซ้าย: เดิม · ขวา: หลังหมุน · เส้น<span class="cn" data-k="field">สีน้ำเงิน</span> = ตัวอย่าง 8 คู่ที่หมุนตาม θ · เส้น<span class="cn" data-k="pro">สีชมพูแดง</span> = ทิศทาง θ</p></div>
+<div><canvas id="brC" style="aspect-ratio:2/1"></canvas><p class="cap" data-t="t88">จำนวนบิตที่ต่างจากแพตช์เดิมเมื่อเปลี่ยนมุม · BRIEF ตำแหน่งคงที่ (<span class="cn" data-k="pro">สีชมพูแดง</span>) · BRIEF ที่หมุนตามทิศทาง (<span class="cn" data-k="field">สีน้ำเงิน</span>)</p></div>
+</div>
+<div class="ro" id="brRo"></div>
+<div class="note" data-t="t89"><b>🔮 ลองทายก่อนปรับค่า</b> เมื่อหมุนแพตช์ 45° และ 90° ระยะแฮมมิงของ BRIEF ที่หมุนตามทิศทางจะเป็นเท่าใด เหตุใดที่ 90° จึงเป็นศูนย์พอดี แต่ที่ 45° ไม่เป็นศูนย์ (คำใบ้: พิจารณาตำแหน่งของกริดพิกเซลหลังหมุน)</div>
+<div class="note" data-t="t90"><b>ภาพจริงในเอกสารบรรยาย</b> หมุนแพตช์ 40° แล้ว BRIEF ตำแหน่งคงที่ต่างกัน 69 จาก 256 บิต ส่วนแบบที่หมุนตามทิศทางต่างกันเพียง 6 บิต</div>
+</div>
+<h3 data-t="t91">การตรวจหาและบรรยายลักษณะใน OpenCV</h3>
+<pre><button class="copy" data-t="t92">คัดลอก</button>R    = cv2.cornerHarris(np.float32(gray), blockSize=5, ksize=3, k=0.04)
+sift = cv2.SIFT_create()
+kA, dA = sift.detectAndCompute(grayA, None)     <span class="cm"># dA: N × 128 float32</span>
+orb  = cv2.ORB_create(nfeatures=1000)
+kB, dB = orb.detectAndCompute(grayB, None)      <span class="cm"># dB: N × 32 uint8 = 256 bits</span>
+print(kA[0].pt, kA[0].size, kA[0].angle)        <span class="cm"># position, scale, orientation</span></pre>
+<div class="cols" data-t="t93">
+<div class="note"><b>cornerHarris</b> ใช้ Sobel และหน้าต่างขนาด blockSize พร้อมปรับสเกลภายใน ค่าจึงต่างจากการคำนวณด้วยมือในห้องทดลอง 1.1 แต่เครื่องหมายและตำแหน่งยอดสอดคล้องกัน</div>
+<div class="note"><b>KeyPoint</b> จุดสำคัญแต่ละจุดเก็บตำแหน่ง <code>pt</code> ขนาด <code>size</code> (สเกล) และทิศทาง <code>angle</code> ซึ่งเป็นผลของขั้นที่ 1–3 ของ SIFT</div>
+<div class="note"><b>SIFT หรือ ORB</b> สร้างต้นแบบด้วย SIFT เพื่อคุณภาพ และใช้ ORB ในระบบจริงเมื่ออัตราเฟรมสำคัญ: ORB เร็วกว่าราว 8 เท่า (6 เทียบกับ 48 ms บนภาพ 640 × 640) และใช้ 32 ไบต์ต่อจุดแทน 512 ไบต์</div>
+</div>
+<h3 data-t="t94">คำถามทบทวนและชวนคิด · ส่วนที่ 1</h3>
+<details data-t="t95"><summary>Q1 · โปสเตอร์บนผนังถูกถ่ายสองครั้ง ครั้งแรกถ่ายตั้งฉากด้านหน้า ครั้งที่สองถ่ายจากระยะห่างสองเท่า ขั้นตอนใดของ SIFT ที่รับประกันว่าจุดสำคัญชุดเดียวกันปรากฏในทั้งสองภาพ</summary><div>แนวคำตอบ: ขั้นที่ 1 การตรวจหาค่าสูงสุดหรือต่ำสุดเฉพาะที่ในปริภูมิสเกลของ DoG จุดสำคัญแต่ละจุดถูกพบที่สเกลเฉพาะตัวของตนเอง เมื่อถ่ายไกลขึ้นสองเท่า บล็อบเล็กลงครึ่งหนึ่ง σ* จึงลดลงประมาณครึ่งหนึ่ง แต่ยังเป็นจุดเดิม (ลองได้ในห้องทดลอง 1.2)</div></details>
+<details data-t="t96"><summary>Q2 · Harris ให้ค่า λ₁ = 900, λ₂ = 4 สำหรับพิกเซลบนขอบ จงประมาณเครื่องหมายของ R และอธิบายว่าตัวตรวจหาจัดการกับพิกเซลนี้อย่างไร</summary><div>แนวคำตอบ: det = 3,600 และ trace = 904 จึงได้ R = 3,600 − 0.04 · 904² ≈ −29,089 &lt; 0 ตัวตรวจหาจัดพิกเซลนี้เป็นขอบและไม่เลือกเป็นจุดสำคัญ เพราะเลื่อนตามแนวขอบแล้วแพตช์ไม่เปลี่ยน ตำแหน่งจึงกำกวม</div></details>
+<details data-t="t97"><summary>Q3 · โดรนต้องติดตามคุณลักษณะเฉพาะที่ที่ 60 fps บน CPU ขนาดเล็ก จงเลือกระหว่าง SIFT กับ ORB และระบุฟังก์ชันระยะทางที่ตัวจับคู่ควรใช้</summary><div>แนวคำตอบ: ORB กับ <code>cv2.NORM_HAMMING</code> เพราะตรวจหาและบรรยายลักษณะเร็วกว่าประมาณ 8 เท่า ใช้หน่วยความจำ 32 ไบต์ต่อจุด และจับคู่ด้วย XOR + popcount ซึ่งทำได้เร็วมากบน CPU</div></details>
+<label class="done"><input data-done="feat" type="checkbox"/><span data-t="t98"> ศึกษาส่วนที่ 1 แล้ว</span></label>
+</section>
+<!-- ===================== PART 2 ===================== -->
+<section class="part" id="match">
+<span class="tag" data-t="t99">ส่วนที่ 2 · ≈ 15 นาที</span>
+<h2 data-t="t100">การจับคู่คุณลักษณะ: ตัดสินจากความโดดเด่น ไม่ใช่ระยะทาง</h2>
+<div class="cols" data-t="t101">
+<div>
+<p>สำหรับตัวบรรยายลักษณะแต่ละตัวในภาพ A ตัวจับคู่ค้นหาตัวที่ใกล้ที่สุดในภาพ B ด้วยระยะยุคลิดสำหรับ SIFT และระยะแฮมมิงสำหรับ ORB <b>การค้นหาเพื่อนบ้านใกล้ที่สุด (Nearest Neighbor) คืนคำตอบเสมอ</b> แม้จุดนั้นถูกบดบังหรืออยู่นอกกรอบภาพและไม่มีคู่จริง ชุดคู่ที่ได้จึงมีความผิดพลาดที่ดูน่าเชื่อถือปะปนอยู่</p>
+<p>ทุกขั้นตอนถัดไป ได้แก่ โฮโมกราฟี ภาพพาโนรามา และการปรับเทียบกล้อง ใช้คู่จุดเหล่านี้เป็นอินพุต หากคู่จุดผิดพลาด เรขาคณิตที่ได้ก็จะผิดเพี้ยนตาม จึงต้องกรองสองครั้ง: การทดสอบอัตราส่วนในขั้นนี้ และ RANSAC ในส่วนที่ 3</p>
+</div>
+<div>
+<p><b>การทดสอบอัตราส่วนของ Lowe</b> เปรียบเทียบระยะของเพื่อนบ้านลำดับ 1 (d₁) กับลำดับ 2 (d₂) คู่ที่ดีต้องชนะคู่อันดับรองอย่างชัดเจน</p>
+<div class="formula">d₁ / d₂ &lt; τ   (τ ≈ 0.7–0.8)</div>
+<p>หลักคิดไม่ใช่ "d₁ มีค่าน้อยหรือไม่" แต่เป็น "d₁ น้อยกว่า d₂ มากหรือไม่" Lowe (2004) รายงานว่าวิธีนี้ตัดคู่ที่ผิดได้ราว 90% โดยยังเก็บคู่ที่ถูกต้องไว้เกือบทั้งหมด <code>knnMatch</code> จึงต้องใช้ k = 2</p>
+</div>
+</div>
+<div class="lab" id="r5Lab">
+<h3 data-t="t102">ตัวอย่างคำนวณ 6.2 · การทดสอบอัตราส่วนห้าคู่</h3>
+<p data-t="t103">ค่าขีดแบ่งเดียว τ กับคู่ตัวเลือกห้าคู่จากเอกสารบรรยาย (ค่าตั้งต้น τ = 0.75) เลื่อน τ แล้วสังเกตว่าคู่ใดเปลี่ยนผลตัดสิน</p>
+<div class="note"><b data-t="t104">🔮 ลองทายก่อนดูเฉลย</b><span data-t="t105"> ที่ τ = 0.75 คู่ m3 (d₁ = 100) กับ m2 (d₁ = 90) คู่ใดผ่าน
+      </span><div class="ctl" id="r5Pred"><button data-a="0" data-t="t106">m2 เท่านั้น</button><button data-a="1" data-t="t107">m3 เท่านั้น</button><button data-a="2" data-t="t108">ผ่านทั้งสองคู่</button><button data-a="3" data-t="t109">ไม่ผ่านทั้งสองคู่</button><span class="fb" id="r5PredFb"></span></div>
+</div>
+<div class="ctl"><label><span>τ </span><input id="r5T" max="0.95" min="0.1" step="0.01" type="range" value="0.75"/><span class="mono" id="r5TV"></span></label><button id="r5Show"><span data-t="t110">แสดงผลตัดสิน</span></button></div>
+<div class="scroll"><table id="r5Tab"></table></div>
+<div class="ro" id="r5Ro"></div>
+</div>
+<div class="lab" id="ratLab">
+<h3 data-t="t111">ห้องทดลอง 2.1 · การทดสอบอัตราส่วนในปริภูมิตัวบรรยายลักษณะ</h3>
+<p class="cap" data-t="t112">ข้อมูลจำลอง: ตัวบรรยายลักษณะเป็นเวกเตอร์ 8 มิติ (SIFT จริงมี 128 มิติ) · แต่ละจุดคือจุดค้นหา (Query) หนึ่งจุด วางตามระยะ d₁ และ d₂ · จุดใต้เส้น d₁ = τ·d₂ ผ่านการทดสอบ · วงกลม = มีคู่จริง · กากบาท = ไม่มีคู่จริง (ถูกบดบัง) · สี่เหลี่ยม = ลายซ้ำ · คลิกจุดเพื่ออ่านค่า</p>
+<div class="ctl">
+<label><span>τ </span><input id="rT" max="1" min="0.3" step="0.01" type="range" value="0.75"/><span class="mono" id="rTV"></span></label>
+<label><span data-t="t113">สัญญาณรบกวนของตัวบรรยายลักษณะ </span><input id="rN" max="2.5" min="0.2" step="0.1" type="range" value="1"/><span class="mono" id="rNV"></span></label>
+<button id="rNew"><span data-t="t114">สุ่มชุดใหม่</span></button>
+</div>
+<div class="labgrid">
+<div><canvas id="rA" style="aspect-ratio:1"></canvas><p class="cap" data-t="t115"><span class="cn" data-k="field">สีน้ำเงิน</span> = NN ลำดับ 1 เป็นคู่จริง · <span class="cn" data-k="pro">สีชมพูแดง</span> = คู่ผิด · จุดจาง = ถูกตัดทิ้ง</p></div>
+<div><canvas id="rB" style="aspect-ratio:3/2"></canvas><p class="cap" data-t="t116">จำนวนคู่ที่ผ่านเมื่อเปลี่ยน τ: คู่ถูก (<span class="cn" data-k="field">สีน้ำเงิน</span>) และคู่ผิด (<span class="cn" data-k="pro">สีชมพูแดง</span>) · เส้น<span class="cn" data-k="piv">สีเหลือง</span> = τ ปัจจุบัน</p></div>
+</div>
+<div class="ro" id="rRo"></div>
+<div class="note" data-t="t117"><b>🔮 ลองทายก่อนปรับค่า</b> เพิ่ม τ จาก 0.75 เป็น 0.95 คู่ถูกกับคู่ผิดจะเพิ่มขึ้นมากน้อยต่างกันอย่างไร และเหตุใดจุดลายซ้ำจึงไม่ผ่านทั้งที่ d₁ มีค่าน้อย</div>
+<div class="note" data-t="t118"><b>ภาพคู่จริงในเอกสารบรรยาย</b> จากคำตอบเพื่อนบ้านใกล้ที่สุด 993 คู่ เหลือ 162 / 173 / 338 คู่ที่ τ = 0.60 / 0.75 / 0.90 การลด τ เป็น 0.60 ตัดออกอีก 11 คู่ ซึ่ง 2 คู่ถูกต้องเชิงเรขาคณิต โดยได้ประโยชน์น้อย เพราะ RANSAC กำจัดคู่ผิดอยู่แล้ว</div>
+</div>
+<h3 data-t="t119">การจับคู่ใน OpenCV</h3>
+<pre><button class="copy" data-t="t120">คัดลอก</button>bf      = cv2.BFMatcher()                       <span class="cm"># default NORM_L2 for SIFT</span>
+matches = bf.knnMatch(dB, dA, k=2)              <span class="cm"># 2-NN per query</span>
+good    = [m for m, n in matches
+           if m.distance &lt; 0.75 * n.distance]     <span class="cm"># Lowe's ratio test</span>
+<span class="cm"># ORB: cv2.BFMatcher(cv2.NORM_HAMMING)</span></pre>
+<div class="cols" data-t="t121">
+<div class="note"><b>k = 2</b> ขอเพื่อนบ้านใกล้ที่สุดสองลำดับ เพราะการทดสอบอัตราส่วนต้องใช้ระยะของคู่อันดับรอง</div>
+<div class="note"><b>ค่า τ</b> เข้มงวด (0.6) ได้คู่น้อยลงแต่ถูกต้องกว่า ผ่อนปรน (0.9) ได้คู่มากขึ้นแต่เสี่ยงกว่า</div>
+<div class="note"><b>NORM_HAMMING</b> ตัวบรรยายลักษณะแบบไบนารีต้องใช้ระยะแฮมมิง ไม่ใช่ L2 มิฉะนั้นความแม่นยำลดลงโดยไม่มีข้อความเตือน</div>
+</div>
+<h3 data-t="t122">คำถามทบทวนและชวนคิด · ส่วนที่ 2</h3>
+<details data-t="t123"><summary>Q1 · ผนังอาคารที่ปูกระเบื้องลายซ้ำให้ตัวบรรยายลักษณะจำนวนมากที่คล้ายกัน ลองทายผลของการทดสอบอัตราส่วนต่อการจับคู่บนผนังนี้ และอธิบายว่าเหตุใดผลนั้นจึงเหมาะสม</summary><div>แนวคำตอบ: คู่บนลายซ้ำมี d₁ ≈ d₂ อัตราส่วนจึงใกล้ 1 และถูกตัดเกือบทั้งหมด ผลนี้เหมาะสม เพราะคู่เหล่านั้นกำกวมจริง ถ้าเก็บไว้จะส่งคู่ผิดจำนวนมากไปยังขั้นประมาณเรขาคณิต (ดูกลุ่มลายซ้ำในห้องทดลอง 2.1)</div></details>
+<details data-t="t124"><summary>Q2 · คู่ A: d₁ = 100, d₂ = 410 และคู่ B: d₁ = 90, d₂ = 105 คู่ใดผ่านที่ τ = 0.75 สังเกตว่าคู่ B มี d₁ น้อยกว่า</summary><div>แนวคำตอบ: คู่ A มีอัตราส่วน 0.244 จึงผ่าน ส่วนคู่ B มีอัตราส่วน 0.857 จึงไม่ผ่าน แม้ d₁ ของคู่ B น้อยกว่า เพราะคู่ B ไม่ชนะคู่อันดับรองอย่างชัดเจน</div></details>
+<details data-t="t125"><summary>Q3 · เปลี่ยนจาก SIFT เป็น ORB แต่ยังใช้นอร์ม L2 ซึ่งเป็นค่าเริ่มต้นของ BFMatcher โค้ดทำงานได้โดยไม่มีข้อผิดพลาด จงอธิบายสิ่งที่ผิดพลาดโดยไม่แสดงอาการ</summary><div>แนวคำตอบ: L2 มองไบต์ของตัวบรรยายลักษณะเป็นตัวเลข เช่น 127 กับ 128 ต่างกันเพียง 1 ทั้งที่ทั้ง 8 บิตต่างกัน ระยะที่ได้จึงไม่สะท้อนจำนวนการเปรียบเทียบความสว่างที่ต่างกัน ลำดับเพื่อนบ้านและการทดสอบอัตราส่วนผิดไปทั้งหมด ต้องใช้ <code>cv2.NORM_HAMMING</code></div></details>
+<label class="done"><input data-done="match" type="checkbox"/><span data-t="t126"> ศึกษาส่วนที่ 2 แล้ว</span></label>
+</section>
+<!-- ===================== PART 3 ===================== -->
+<section class="part" id="homog">
+<span class="tag" data-t="t127">ส่วนที่ 3 · ≈ 25 นาที</span>
+<h2 data-t="t128">โฮโมกราฟีและการประมาณค่าแบบทนทานด้วย RANSAC</h2>
+<div class="cols" data-t="t129">
+<div>
+<p><b>ลำดับชั้นของการแปลง (Transformation Hierarchy)</b>: การเลื่อน (2 DOF) → แบบยุคลิด (3) → แบบคล้าย (4) → แบบอัฟฟีน (6) → แบบโปรเจกทีฟหรือโฮโมกราฟี (8) แต่ละชั้นเพิ่มอิสระและคงสมบัติไว้น้อยลง แบบจำลองที่ซับซ้อนเกินไปปรับเข้ากับสัญญาณรบกวนมากเกินไป (Overfitting) ส่วนแบบจำลองที่ง่ายเกินไปอธิบายข้อมูลไม่ได้</p>
+<p><b>โฮโมกราฟี (Homography)</b> คือเมทริกซ์ 3 × 3 บนพิกัดเอกพันธ์ (Homogeneous Coordinates) ที่มี 8 องศาอิสระ ใช้ได้เมื่อทั้งสองภาพเห็นระนาบเดียวกัน หรือเมื่อกล้องหมุนรอบจุดศูนย์กลางเลนส์เท่านั้น</p>
+<div class="formula">[x′, y′, w′]ᵀ = H [x, y, 1]ᵀ  →  (x′/w′, y′/w′)</div>
+</div>
+<div>
+<p>คู่จุดหนึ่งคู่ให้ 2 สมการ คู่จุด 4 คู่ (ไม่มี 3 จุดอยู่บนเส้นตรงเดียวกัน) จึงให้ 8 สมการ ซ้อนเป็นเมทริกซ์ A ขนาด 8 × 9 แล้วแก้ A·h = 0 ด้วย<b>การแปลงเชิงเส้นโดยตรง (DLT)</b>: h คือเวกเตอร์เอกฐานขวา (Right Singular Vector) ของค่าเอกฐานที่เล็กที่สุด</p>
+<p><b>RANSAC</b> ทำซ้ำ: สุ่มชุดย่อยขนาดเล็กที่สุด → ประมาณแบบจำลอง → ลงคะแนนด้วยคู่สอดคล้อง (Inlier) ที่ความคลาดเคลื่อนจากการฉายกลับต่ำกว่าค่าขีดแบ่ง → เก็บฉันทามติ (Consensus) ที่ใหญ่ที่สุด แล้วปรับละเอียดด้วยคู่สอดคล้องทั้งหมด จำนวนรอบที่ต้องใช้คือ</p>
+<div class="formula">N = log(1 − p) / log(1 − wˢ)</div>
+</div>
+</div>
+<div class="lab" id="hierLab">
+<h3 data-t="t130">ห้องทดลอง 3.1 · ลำดับชั้นของการแปลงบนสี่เหลี่ยมจัตุรัสหนึ่งหน่วย</h3>
+<div class="ctl">
+<span data-t="t131">แบบจำลอง:</span>
+<button data-ht="tr" data-t="t132">การเลื่อน</button><button data-ht="eu" data-t="t133">แบบยุคลิด</button><button data-ht="si" data-t="t134">แบบคล้าย</button><button data-ht="af" data-t="t135">แบบอัฟฟีน</button><button data-ht="pr" data-t="t136">แบบโปรเจกทีฟ</button>
+</div>
+<div class="labgrid">
+<div><canvas id="tA" style="aspect-ratio:1"></canvas><p class="cap" data-t="t137">เส้นประ = สี่เหลี่ยมจัตุรัสหนึ่งหน่วยเดิม · รูป<span class="cn" data-k="field">สีน้ำเงิน</span> = ผลการแปลง · จุด<span class="cn" data-k="pro">สีชมพูแดง</span> = จุดกึ่งกลาง (0.5, 0.5) หลังแปลง</p></div>
+<div>
+<div class="ctl" id="tCtl"></div>
+<div class="ro" id="tRo"></div>
+</div>
+</div>
+<div class="note" data-t="t138"><b>🔮 ลองทายก่อนปรับค่า</b> ในแบบโปรเจกทีฟ ถ้าเพิ่ม h₇ จาก 0 จุดกึ่งกลางของสี่เหลี่ยมจะยังอยู่ที่จุดเฉลี่ยของมุมทั้งสี่หลังแปลงหรือไม่</div>
+</div>
+<div class="lab" id="dltLab">
+<h3 data-t="t139">ห้องทดลอง 3.2 · ตัวอย่างคำนวณ 6.3 การหา H ด้วย DLT</h3>
+<p class="cap" data-t="t140">ลากมุมทั้งสี่ของรูปปลายทางเพื่อเปลี่ยนคู่จุดสมนัย · พิกัดต้นทางคงที่ที่ (0, 0) (100, 0) (100, 100) (0, 100) · เส้นตาราง<span class="cn" data-k="field">สีน้ำเงิน</span>คือตารางของต้นทางที่แปลงด้วย H · จุด<span class="cn" data-k="pro">สีชมพูแดง</span>คือ H(50, 50) และกากบาทคือค่าเฉลี่ยของมุมปลายทาง</p>
+<div class="ctl"><button id="dlEx"><span data-t="t141">ตัวอย่างสไลด์</span></button><button id="dlId"><span data-t="t142">ไม่แปลง (เอกลักษณ์)</span></button><button id="dlCol"><span data-t="t143">สามจุดบนเส้นตรงเดียวกัน</span></button><label><span data-t="t144">คู่ที่แสดงใน A </span><select id="dlPair"><option data-t="t145" value="0">คู่ที่ 1</option><option data-t="t146" value="1">คู่ที่ 2</option><option data-t="t147" selected="" value="2">คู่ที่ 3</option><option data-t="t148" value="3">คู่ที่ 4</option></select></label></div>
+<div class="note"><b data-t="t149">🔮 ลองทายก่อนดูเฉลย</b><span data-t="t150"> ในตัวอย่างสไลด์ จุดกึ่งกลาง (50, 50) ถูกแปลงไปที่ใด
+      </span><div class="ctl" id="dlPred"><button data-a="0" data-t="t151">(60, 42.5) ค่าเฉลี่ยของมุมปลายทาง</button><button data-a="1">(62.79, 41.86)</button><button data-a="2" data-t="t152">(50, 50) ไม่เปลี่ยน</button><span class="fb" id="dlPredFb"></span></div>
+</div>
+<div class="labgrid">
+<div><canvas id="dlA" style="aspect-ratio:1"></canvas></div>
+<div><div class="scroll"><table id="dlTab"></table></div><div class="ro" id="dlRo"></div></div>
+</div>
+</div>
+<div class="lab" id="ranLab">
+<h3 data-t="t153">ห้องทดลอง 3.3 · RANSAC เทียบกับกำลังสองน้อยที่สุด</h3>
+<p class="cap" data-t="t154">ฟิตเส้นตรงด้วยตัวอย่างขั้นต่ำ s = 2 จุด (โฮโมกราฟีใช้ s = 4 คู่ หลักการเดียวกัน) · จุด<span class="cn" data-k="field">สีน้ำเงิน</span> = คู่สอดคล้องของสมมติฐานที่ดีที่สุด · จุดจาง = นอกแถบ · วงกลม<span class="cn" data-k="piv">สีเหลือง</span> = ตัวอย่างที่สุ่มในรอบล่าสุด · เส้นประ = กำลังสองน้อยที่สุดจากทุกจุด</p>
+<div class="ctl">
+<label><span data-t="t155">สัดส่วนจุดผิดพลาด </span><input id="nO" max="0.7" min="0" step="0.05" type="range" value="0.3"/><span class="mono" id="nOV"></span></label>
+<label><span data-t="t156">ค่าขีดแบ่ง (หน่วย) </span><input id="nT" max="1.5" min="0.1" step="0.1" type="range" value="0.4"/><span class="mono" id="nTV"></span></label>
+<button id="nStep"><span data-t="t157">หนึ่งรอบ</span></button><button id="nRun"><span data-t="t158">รัน 20 รอบ</span></button><button id="nNew"><span data-t="t159">สุ่มข้อมูลใหม่</span></button>
+</div>
+<canvas id="nA" style="aspect-ratio:2/1"></canvas>
+<div class="ro" id="nRo"></div>
+<div class="note warn" data-t="t160"><b>⚠️ ความเข้าใจผิดที่พบบ่อย</b> RANSAC ไม่ได้ "เฉลี่ยแบบถ่วงน้ำหนัก" ให้คู่ผิดมีผลน้อยลง คู่ที่อยู่นอกแถบค่าขีดแบ่งไม่มีผลต่อคำตอบเลย ทั้งในการเลือกสมมติฐานและในการปรับละเอียดรอบสุดท้าย</div>
+</div>
+<div class="lab">
+<h3 data-t="t161">ตัวอย่างคำนวณ · หนึ่งรอบของ RANSAC กับแบบจำลองการเลื่อน</h3>
+<p data-t="t162">คู่จุด 8 คู่ p → q แบบจำลองการเลื่อนต้องการเพียง 1 คู่ต่อรอบ สมมติฐาน t = q − p ของคู่ที่สุ่มได้ ความคลาดเคลื่อนของแต่ละคู่คือ ‖(q − p) − t‖ และคู่ที่ความคลาดเคลื่อนต่ำกว่า 4 px นับเป็นคะแนน</p>
+<div class="ctl"><button id="t1A"><span data-t="t163">รอบ A: สุ่มได้คู่ที่ 1</span></button><button id="t1B"><span data-t="t164">รอบ B: สุ่มได้คู่ที่ 3</span></button><button id="t1R"><span data-t="t165">ประมาณใหม่จากคู่สอดคล้องของรอบ A</span></button></div>
+<div class="scroll"><table id="t1Tab"></table></div>
+<div class="ro" id="t1Ro"></div>
+</div>
+<div class="lab" id="nLab">
+<h3 data-t="t166">ตัวอย่างคำนวณ 6.4 · จำนวนรอบของ RANSAC</h3>
+<div class="ctl">
+<label><span data-t="t167">สัดส่วนคู่สอดคล้อง w </span><input id="kW" max="0.9" min="0.1" step="0.05" type="range" value="0.5"/><span class="mono" id="kWV"></span></label>
+<label><span data-t="t168">ขนาดตัวอย่าง s </span><select id="kS"><option data-t="t169" value="1">1 (การเลื่อน)</option><option data-t="t170" value="2">2 (เส้นตรง)</option><option data-t="t171" value="3">3 (อัฟฟีน)</option><option data-t="t172" selected="" value="4">4 (โฮโมกราฟี)</option></select></label>
+<label><span data-t="t173">ความเชื่อมั่น p </span><select id="kP"><option>0.95</option><option selected="">0.99</option><option>0.999</option></select></label>
+</div>
+<div class="labgrid">
+<div class="ro" id="kRo"></div>
+<div><canvas id="kA" style="aspect-ratio:3/2"></canvas><p class="cap" data-t="t174">จำนวนรอบ N ตามสัดส่วนคู่สอดคล้อง w (แกนตั้งเป็นสเกลลอการิทึม) · แท่ง<span class="cn" data-k="pro">สีชมพูแดง</span> = w ปัจจุบัน</p></div>
+</div>
+<div class="note" data-t="t175"><b>🔮 ลองทายก่อนปรับค่า</b> ที่ s = 4 และ p = 0.99 ถ้า w ลดจาก 0.5 เป็น 0.25 จำนวนรอบจะเพิ่มขึ้นประมาณกี่เท่า</div>
+</div>
+<h3 data-t="t176">การประมาณโฮโมกราฟีใน OpenCV</h3>
+<pre><button class="copy" data-t="t177">คัดลอก</button>src = np.float32([kB[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+dst = np.float32([kA[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
+H, mask = cv2.findHomography(src, dst, cv2.RANSAC, 4.0)
+print(f'Inliers: {int(mask.sum())} / {len(good)}')
+H4 = cv2.getPerspectiveTransform(src4, dst4)    <span class="cm"># exactly 4 pairs, no RANSAC</span></pre>
+<div class="cols" data-t="t178">
+<div class="note"><b>cv2.RANSAC</b> เปลี่ยนตัวแก้สมการจาก DLT แบบกำลังสองน้อยที่สุดเป็นวงรอบตั้งสมมติฐานและลงคะแนนเต็มรูปแบบ</div>
+<div class="note"><b>4.0</b> ค่าขีดแบ่งของคู่สอดคล้องในหน่วยพิกเซล — คู่ที่ความคลาดเคลื่อนจากการฉายกลับต่ำกว่า 4 px นับว่าสอดคล้อง</div>
+<div class="note"><b>mask</b> มีค่า 1 สำหรับคู่สอดคล้อง พิมพ์สัดส่วนทุกครั้ง: 150/200 แสดงว่าเรขาคณิตน่าเชื่อถือ ส่วน 12/200 แสดงว่าภาพพาโนรามาจะผิดรูปจนไม่มีความหมาย</div>
+</div>
+<h3 data-t="t179">คำถามทบทวนและชวนคิด · ส่วนที่ 3</h3>
+<details data-t="t180"><summary>Q1 · ผู้ร่วมงานปรับภาพหน้าหนังสือที่โค้งงอ (ไม่เป็นระนาบ) ให้ตรงด้วยโฮโมกราฟีเพียงหนึ่งเมทริกซ์ แล้วได้ตัวอักษรเป็นคลื่น จงระบุว่าสมมติฐานใดของนิยามโฮโมกราฟีไม่เป็นจริง</summary><div>แนวคำตอบ: โฮโมกราฟีเดียวใช้ได้เมื่อฉากเป็นระนาบ (หรือกล้องหมุนอยู่กับที่) หน้าหนังสือที่โค้งไม่ใช่ระนาบ ส่วนต่าง ๆ ของหน้าจึงต้องการการแปลงต่างกัน H เดียวจัดแนวได้เพียงบางส่วน</div></details>
+<details data-t="t181"><summary>Q2 · w = 0.6, p = 0.999, s = 4 จงประมาณค่า N (คำใบ้: 0.6⁴ ≈ 0.13)</summary><div>แนวคำตอบ: N = log(0.001) / log(1 − 0.1296) = 49.77 → 50 รอบ (ตรวจได้ในตัวอย่างคำนวณ 6.4)</div></details>
+<details data-t="t182"><summary>Q3 · RANSAC ให้คู่สอดคล้อง 95% ที่ค่าขีดแบ่ง 4 px แต่ภาพที่แปลงแล้วยังคลาดไปหลายพิกเซลทั่วทั้งภาพ จงระบุว่าขั้นตอนใดของ RANSAC ที่น่าจะต้องตรวจสอบ</summary><div>แนวคำตอบ: ขั้นที่ 5 การปรับละเอียด (ประมาณ H ใหม่จากคู่สอดคล้องทั้งหมด) อาจไม่ได้ทำ ทำให้ H มาจากตัวอย่างเพียง 4 คู่ และค่าขีดแบ่งที่หลวมเกินไปอาจรับคู่ที่คลาดหลายพิกเซลเป็นคู่สอดคล้อง</div></details>
+<label class="done"><input data-done="homog" type="checkbox"/><span data-t="t183"> ศึกษาส่วนที่ 3 แล้ว</span></label>
+</section>
+<!-- ===================== PART 4 ===================== -->
+<section class="part" id="pano">
+<span class="tag" data-t="t184">ส่วนที่ 4 · ≈ 20 นาที</span>
+<h2 data-t="t185">การต่อภาพพาโนรามาและการปรับเทียบกล้อง</h2>
+<div class="cols" data-t="t186">
+<div>
+<p>ไปป์ไลน์การต่อภาพพาโนรามาเรียงทุกส่วนของบทนี้ตามลำดับ: ตรวจหา → บรรยายลักษณะ → จับคู่ (2-NN + การทดสอบอัตราส่วน) → ประมาณ H ด้วย RANSAC → แปลงภาพด้วยการจับคู่พิกัดแบบย้อนกลับและการประมาณค่าในช่วงแบบ Bilinear จากบทที่ 3 → ผสานภาพ</p>
+<p>แม้การจัดแนวเชิงเรขาคณิตจะสมบูรณ์ ความต่างของการรับแสง (Exposure) และขอบภาพมืด (Vignetting) ยังทำให้เห็นรอยต่อ <b>การผสานแบบไล่น้ำหนัก (Feathering)</b> ใช้ค่าเฉลี่ยถ่วงน้ำหนักตามระยะถึงขอบของแต่ละภาพ</p>
+<div class="formula">α = d_A / (d_A + d_B) · I = α·I_A + (1 − α)·I_B</div>
+<p>เมื่อการจัดแนวคลาดเคลื่อน การไล่น้ำหนักในบริเวณกว้างทำให้รายละเอียดซ้อนกัน (Ghosting) <b>การผสานภาพหลายแถบความถี่ (Multi-band Blending)</b> จึงผสานความถี่ต่ำในบริเวณกว้างและความถี่สูงในบริเวณแคบ</p>
+</div>
+<div>
+<p><b>การปรับเทียบกล้อง (Camera Calibration)</b> หาพารามิเตอร์ภายใน K (fₓ, fᵧ, cₓ, cᵧ) ซึ่งคงที่สำหรับกล้องและการซูมหนึ่งค่า พารามิเตอร์ภายนอก R, t ซึ่งเปลี่ยนทุกภาพ และค่าความผิดเพี้ยนของเลนส์</p>
+<div class="formula">s·[u, v, 1]ᵀ = K·[R | t]·[X, Y, Z, 1]ᵀ</div>
+<p>ความผิดเพี้ยนเชิงรัศมีคำนวณบนระนาบภาพนอร์มัลไลซ์ (Normalized Image Plane) ก่อนคูณด้วย K: (x, y) = (X/Z, Y/Z), r² = x² + y² แล้วคูณด้วย 1 + k₁r² + k₂r⁴ เลนส์มุมกว้างมักมี k₁ &lt; 0 (ภาพโป่งแบบบาร์เรล) วิธีของ Zhang ใช้ภาพกระดานหมากรุก 10–15 ภาพที่เอียงและเลื่อนให้ทั่วภาพ แล้ว <code>cv2.calibrateCamera</code> คืน RMS, K, ค่าความผิดเพี้ยน, R และ t</p>
+<div class="note"><b>ข้อจำกัดของโฮโมกราฟีเดียว</b> ใช้ได้เมื่อหมุนกล้องรอบจุดศูนย์กลางเลนส์หรือถ่ายฉากที่อยู่ไกล หากเดินเคลื่อนที่ด้านข้าง วัตถุใกล้จะเลื่อนมากกว่าวัตถุไกล (พารัลแลกซ์ (Parallax)) และเกิดภาพซ้อน ซึ่งนำไปสู่การมองเห็นสามมิติจากหลายมุมมองในบทที่ 14</div>
+</div>
+</div>
+<div class="lab" id="blendLab">
+<h3 data-t="t187">ห้องทดลอง 4.1 · ตัวอย่างคำนวณน้ำหนักการผสานและภาพซ้อนจากการจัดแนวคลาดเคลื่อน</h3>
+<p class="cap" data-t="t188">ภาพ A มีข้อมูลที่ x = 0–9 สว่าง 120 · ภาพ B มีข้อมูลที่ x = 5–14 สว่าง 180 · d = ระยะถึงขอบของบริเวณที่มีข้อมูล (ขอบภาพนับเป็นขอบของข้อมูล) เช่นเดียวกับ <code>cv2.distanceTransform</code> ในปฏิบัติการ</p>
+<div class="scroll"><table id="bTab"></table></div>
+<p class="cap" data-t="t189" style="margin-top:14px">แถบด้านล่างจำลองแถวหนึ่งของภาพพาโนรามาที่กว้างขึ้น (120 พิกเซล) ซึ่งมีเส้นมืดบาง ๆ หนึ่งเส้นในบริเวณซ้อนทับ · ค่าความเข้ม 0 = ดำ ถึง 255 = ขาว</p>
+<div class="ctl">
+<span data-t="t190">วิธีผสาน:</span>
+<button data-bm="seam" data-t="t191">ต่อชนตรงกลาง</button><button data-bm="feather" data-t="t192">ไล่น้ำหนัก</button><button data-bm="multi" data-t="t193">หลายแถบความถี่</button>
+<label><span data-t="t194">การจัดแนวคลาดเคลื่อน </span><input id="bD" max="12" min="0" type="range" value="0"/><span class="mono" id="bDV"></span></label>
+</div>
+<canvas id="blA" style="aspect-ratio:4/1"></canvas>
+<canvas id="blP" style="aspect-ratio:4/1;margin-top:8px"></canvas>
+<p class="cap" data-t="t195">บน: ภาพผลลัพธ์ (ระดับเทา) · ล่าง: โพรไฟล์ความเข้มของผลลัพธ์ (<span class="cn" data-k="pro">สีชมพูแดง</span>) และน้ำหนัก α ของภาพ A (<span class="cn" data-k="field">สีน้ำเงิน</span>)</p>
+<div class="ro" id="blRo"></div>
+<div class="note" data-t="t196"><b>🔮 ลองทายก่อนปรับค่า</b> เลือก "ไล่น้ำหนัก" แล้วเลื่อนการจัดแนวคลาดเคลื่อนเป็น 8 พิกเซล เส้นมืดจะปรากฏกี่เส้น และความมืดของแต่ละเส้นเปลี่ยนอย่างไร เมื่อเปลี่ยนเป็น "หลายแถบความถี่" ผลจะต่างกันอย่างไร</div>
+</div>
+<div class="lab" id="calLab">
+<h3 data-t="t197">ห้องทดลอง 4.2 · ตัวอย่างคำนวณ 6.5 การฉายจุดและความผิดเพี้ยนเชิงรัศมี</h3>
+<div class="ctl">
+<button id="cEx"><span data-t="t198">ตัวอย่างสไลด์ X = (0.35, 0.25, 1.0)</span></button><button id="cQ6"><span data-t="t199">แบบทดสอบส่วนที่ 4 ข้อ 6: (x, y) = (0.2, 0.1)</span></button>
+<label><span>k₁ </span><input id="cK1" max="0.3" min="-0.4" step="0.01" type="range" value="-0.2"/><span class="mono" id="cK1V"></span></label>
+<label><span>k₂ </span><input id="cK2" max="0.2" min="-0.1" step="0.01" type="range" value="0.05"/><span class="mono" id="cK2V"></span></label>
+<label><span>f </span><input id="cF" max="1000" min="500" step="50" type="range" value="800"/><span class="mono" id="cFV"></span></label>
+</div>
+<div class="labgrid">
+<div><canvas id="cA" style="aspect-ratio:4/3"></canvas><p class="cap" data-t="t200">ภาพขนาด 640 × 480 · จุดตาราง (เส้นจาง) = ไม่มีความผิดเพี้ยน · เส้น<span class="cn" data-k="field">สีน้ำเงิน</span> = มีความผิดเพี้ยน · จุด<span class="cn" data-k="pro">สีชมพูแดง</span> = จุดของตัวอย่างคำนวณ</p></div>
+<div class="ro" id="cRo"></div>
+</div>
+<div class="note warn" data-t="t201"><b>⚠️ ความเข้าใจผิดที่พบบ่อย</b> ความผิดเพี้ยนไม่ได้คำนวณบนพิกัดพิกเซล (u, v) โดยตรง ตัวคูณ 1 + k₁r² + k₂r⁴ ใช้ r บนระนาบภาพนอร์มัลไลซ์ก่อนคูณด้วย K<br/>นอกจากนี้ ผลการปรับเทียบที่ RMS = 2.5 px และ cₓ = 150 ในภาพกว้าง 640 px ไม่น่าเชื่อถือ เพราะ cₓ ควรใกล้ 320 และ RMS ควรต่ำกว่า 1 px</div>
+</div>
+<h3 data-t="t202">การผสานภาพและการปรับเทียบกล้องใน OpenCV</h3>
+<pre><button class="copy" data-t="t203">คัดลอก</button>pano  = cv2.warpPerspective(imgB, H, (wA + wB, hA))
+dA    = cv2.distanceTransform(maskA, cv2.DIST_L2, 3)
+dB    = cv2.distanceTransform(maskB, cv2.DIST_L2, 3)
+alpha = dA / (dA + dB + 1e-9)                   <span class="cm"># feathering weight</span>
+ok, c = cv2.findChessboardCorners(gray, (9, 6))
+rms, K, dist, rvecs, tvecs = cv2.calibrateCamera(objPts, imgPts, (w, h), None, None)
+und   = cv2.undistort(img, K, dist)</pre>
+<div class="cols" data-t="t204">
+<div class="note"><b>warpPerspective</b> ใช้การจับคู่พิกัดแบบย้อนกลับและการประมาณค่าในช่วงแบบ Bilinear เช่นเดียวกับบทที่ 3</div>
+<div class="note"><b>calibrateCamera</b> RMS = √(Σe² / N) ของความคลาดเคลื่อนจากการฉายกลับทุกมุม ภาพจริงที่ดีมัก RMS &lt; 0.5 px</div>
+<div class="note"><b>projectPoints</b> ฉายจุด 3 มิติพร้อมความผิดเพี้ยน ใช้ตรวจตัวอย่างคำนวณ 6.5 ได้ค่าเดียวกัน (590.12, 432.94)</div>
+</div>
+<h3 data-t="t205">คำถามทบทวนและชวนคิด · ส่วนที่ 4</h3>
+<details data-t="t206"><summary>Q1 · เหตุใดการเดินด้านข้างขณะถ่ายภาพพาโนรามาจึงทำให้เกิดภาพซ้อน</summary><div>แนวคำตอบ: พารัลแลกซ์ทำให้วัตถุใกล้และวัตถุไกลเลื่อนไปไม่เท่ากัน โฮโมกราฟีเดียวจัดแนวได้เพียงระนาบเดียว วัตถุที่อยู่นอกระนาบนั้นจึงซ้อนกันในบริเวณที่ผสาน</div></details>
+<details data-t="t207"><summary>Q2 · ภาพคู่หนึ่งได้คู่สอดคล้อง 30 จาก 200 คู่ที่ผ่านการทดสอบอัตราส่วน จงวิเคราะห์ก่อนเชื่อ H ที่ได้</summary><div>แนวคำตอบ: สัดส่วน 15% ต่ำกว่าเกณฑ์ประมาณ 25% แสดงว่าภาพซ้อนทับกันน้อยหรือมีลายซ้ำมาก ควรถ่ายให้ซ้อนทับมากขึ้นหรือปรับ τ แล้วตรวจสัดส่วนคู่สอดคล้องใหม่</div></details>
+<details data-t="t208"><summary>Q3 · การต่อภาพพาโนรามาต้องทราบ K หรือไม่ และงานใดที่ต้องทราบ K</summary><div>แนวคำตอบ: การต่อภาพพาโนรามาประมาณ H จากคู่จุดโดยตรงจึงไม่ต้องทราบ K แต่การวัดขนาดจริงจากภาพ การแก้ภาพโค้ง และงาน 3 มิติ ต้องทราบ K และค่าความผิดเพี้ยน</div></details>
+<label class="done"><input data-done="pano" type="checkbox"/><span data-t="t209"> ศึกษาส่วนที่ 4 แล้ว</span></label>
+</section>
+<!-- ===================== PIPELINE ===================== -->
+<section class="part" id="pipeline">
+<span class="tag" data-t="t210">บทสังเคราะห์</span>
+<h2 data-t="t211">ไปป์ไลน์การต่อภาพ: จากภาพสองมุมมองสู่ภาพพาโนรามาหนึ่งภาพ</h2>
+<div class="pipe" data-t="t212" style="margin:8px 0 18px">
+<span>ตรวจหา · บรรยายลักษณะ<small>ส่วนที่ 1</small></span><s>→</s><span>2-NN · การทดสอบอัตราส่วน<small>ส่วนที่ 2</small></span><s>→</s><span>H ด้วย RANSAC<small>ส่วนที่ 3</small></span><s>→</s><span>แปลงภาพ<small>บทที่ 3</small></span><s>→</s><span>ผสานภาพ<small>ส่วนที่ 4</small></span>
+</div>
+<div class="lab" id="pLab">
+<p class="cap" data-t="t213">ฉากสังเคราะห์ที่เป็นระนาบ ถ่ายจากสองมุมมอง จึงเชื่อมกันด้วยโฮโมกราฟีเดียว (ทราบค่าจริง) · จุดสำคัญจำลองที่มุมของรูปทรงในฉาก ตัวบรรยายลักษณะจำลองเป็นเวกเตอร์ 16 มิติพร้อมสัญญาณรบกวน มีจุดที่เห็นเพียงภาพเดียวและกลุ่มลายซ้ำ · เลือกขั้นตอนเพื่อดูผล · ภาพระดับเทาแสดง 0 = ดำ ถึง 255 = ขาว · เส้น<span class="cn" data-k="field">สีน้ำเงิน</span> = คู่ที่ถูกต้องตามโฮโมกราฟีจริง · เส้น<span class="cn" data-k="pro">สีชมพูแดง</span> = คู่ผิด</p>
+<div class="steps" id="pSteps"></div>
+<canvas id="pA" style="aspect-ratio:8/3"></canvas>
+<div class="ctl">
+<label><span>τ </span><input id="pT" max="0.95" min="0.4" step="0.05" type="range" value="0.75"/><span class="mono" id="pTV"></span></label>
+<label><span data-t="t214">ค่าขีดแบ่ง RANSAC </span><input id="pR" max="10" min="1" step="0.5" type="range" value="4"/><span class="mono" id="pRV"></span></label>
+<label><span data-t="t215">สัญญาณรบกวนของตัวบรรยายลักษณะ </span><input id="pN" max="0.6" min="0.05" step="0.05" type="range" value="0.2"/><span class="mono" id="pNV"></span></label>
+<button id="pNew"><span data-t="t216">สุ่มชุดใหม่</span></button>
+</div>
+<div class="ro" id="pRo"></div>
+</div>
+<div class="note" data-t="t217"><b>เชื่อมโยงกับปฏิบัติการ</b> ปฏิบัติการ <code>HandsOn06_LocalFeatures_GeometricVision.ipynb</code> สร้างไปป์ไลน์นี้ด้วย OpenCV บนภาพจริง: (1) SIFT เทียบกับ ORB (2) knnMatch และการทดสอบอัตราส่วนที่ τ = 0.6 / 0.75 / 0.9 (3) findHomography กับ RANSAC และภาพคู่สอดคล้องเทียบกับคู่ผิดพลาด (4) ภาพพาโนรามาด้วยการแปลงภาพและการผสานแบบไล่น้ำหนัก (5) การปรับเทียบกล้องด้วยกระดานหมากรุก — งานที่ส่งคือ panorama.jpg เมทริกซ์ K และข้อสะท้อนคิด 5 บรรทัดเกี่ยวกับผลของการเปลี่ยนค่า τ</div>
+</section>
+<!-- ===================== QUIZ ===================== -->
+<section class="part" id="quiz">
+<span class="tag" data-t="t218">แบบทดสอบตนเอง</span>
+<h2 data-t="t219">คำถามท้ายส่วนตามระดับ Bloom's Revised Taxonomy</h2>
+<p><span data-t="t220">ข้อที่มีช่องคำตอบตรวจได้ทันที ข้ออื่นให้เขียนคำตอบก่อนแล้วจึงเปิดเฉลย · คะแนนที่ตรวจได้: </span><span class="mono" id="qScore" style="color:var(--pro)"></span></p>
+<div id="quizBox"></div>
+<label class="done"><input data-done="quiz" type="checkbox"/><span data-t="t221"> ทำแบบทดสอบครบแล้ว</span></label>
+</section>
+<section class="part" id="summary">
+<span class="tag" data-t="t222">สรุป</span>
+<h2 data-t="t223">ห้าแนวคิดสำคัญของบทเรียน</h2>
+<div class="bloom" data-t="t224">
+<div class="note"><b>1 · คุณลักษณะที่ดีต้องตรวจพบซ้ำได้และโดดเด่น</b><br/>มุมผ่านทั้งสองเกณฑ์ ส่วนบริเวณเรียบและขอบไม่ผ่าน Harris วัดด้วยเทนเซอร์โครงสร้าง: R = det(M) − α·trace(M)²</div>
+<div class="note"><b>2 · SIFT สร้างความไม่แปรเปลี่ยนทีละขั้น</b><br/>สเกลจากปริภูมิสเกลของ DoG การหมุนจากทิศทางหลัก ความสว่างจากการนอร์มัลไลซ์ — 4 × 4 × 8 = 128 มิติ ส่วน ORB ให้สตริงไบนารี 256 บิตที่จับคู่ด้วยระยะแฮมมิง</div>
+<div class="note"><b>3 · จับคู่ด้วยความโดดเด่น ไม่ใช่ระยะทาง</b><br/>2-NN + การทดสอบอัตราส่วนของ Lowe (d₁/d₂ &lt; 0.7–0.8) กำจัดการจับคู่ที่กำกวมส่วนใหญ่</div>
+<div class="note"><b>4 · RANSAC ทำให้การประมาณเชิงเรขาคณิตทนต่อข้อมูลที่ผิดพลาด</b><br/>สุ่ม 4 คู่ ประมาณ H ด้วย DLT ลงคะแนน เก็บฉันทามติที่ใหญ่ที่สุด แล้วปรับละเอียด — N = log(1 − p)/log(1 − wˢ) รอบ</div>
+<div class="note"><b>5 · การปรับเทียบกล้องเชื่อมพิกเซลกับโลกจริง</b><br/>s·[u, v, 1]ᵀ = K·[R | t]·X วิธีของ Zhang ใช้กระดานหมากรุกหลายมุมมองหา K และค่าความผิดเพี้ยน ตรวจผลด้วย RMS &lt; 1 px</div>
+<div class="note"><b>ต่อยอดในบทถัดไป</b><br/>ตั้งแต่บทที่ 7 CNN เรียนรู้ตัวบรรยายลักษณะเองจากข้อมูล ไปป์ไลน์ยังคงเดิม และ RANSAC จะปรากฏอีกในภาพสเตอริโอ SLAM และ Structure-from-Motion</div>
+</div>
+<h3 data-t="t225">อภิธานศัพท์</h3>
+<div class="gloss" id="gloss"></div>
+<h3 data-t="t226">เอกสารอ้างอิง</h3>
+<ul class="k" data-t="t227" style="font-size:15px">
+<li>Lowe (2004). Distinctive Image Features from Scale-Invariant Keypoints. <i>IJCV</i>. — ปริภูมิสเกล ตัวบรรยายลักษณะ SIFT และการทดสอบอัตราส่วน</li>
+<li>Harris &amp; Stephens (1988). A Combined Corner and Edge Detector. <i>Alvey Vision Conference</i>.</li>
+<li>Fischler &amp; Bolles (1981). Random Sample Consensus. <i>CACM</i>.</li>
+<li>Rublee et al. (2011). ORB: An Efficient Alternative to SIFT or SURF. <i>ICCV</i>. · Bay et al. (2006). SURF. <i>ECCV</i>.</li>
+<li>Zhang (2000). A Flexible New Technique for Camera Calibration. <i>IEEE TPAMI</i>.</li>
+<li>Szeliski (2022). <i>Computer Vision: Algorithms and Applications</i>, 2nd ed. — บทที่ 7, 8 และ 11 · เอกสาร OpenCV: <a href="https://docs.opencv.org/">docs.opencv.org</a></li>
+</ul>
+</section>
+</main>
+<footer data-t="t228"><div class="wrap">Image Processing and Computer Vision · บทที่ 6 — คุณลักษณะเฉพาะที่และการมองเห็นเชิงเรขาคณิต · ผศ.ดร.ไพรสันต์ ผดุงเวียง · วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น</div></footer>
+<div class="wrap credit" data-t="tLic" style="padding-bottom:48px;margin-top:-40px;font-size:14px;color:var(--mute)">ธีมทั้งห้าดัดแปลงจากเอกสารสไตล์ของ <a href="https://github.com/lemomo-ai/lemo-opuscar" target="_blank" rel="noopener">Lemo-Opuscar by Lemomo (LemoLab)</a> สัญญาอนุญาต <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> โดยปรับจากงานภาพยนตร์เป็นหน้าเว็บ ห้ามนำส่วนนี้ไปใช้เชิงพาณิชย์</div>
+<script>const I18N={"t": {"tLic": "The five themes are adapted from the style docs of <a href=\"https://github.com/lemomo-ai/lemo-opuscar\" target=\"_blank\" rel=\"noopener\">Lemo-Opuscar by Lemomo (LemoLab)</a>, licensed under <a href=\"https://creativecommons.org/licenses/by-nc/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY-NC 4.0</a>; changed from film styles to a web interface. Non-commercial use only for this part.", "t1": "Introduction", "t2": "Part 1 · Features", "t3": "Part 2 · Matching", "t4": "Part 3 · RANSAC", "t5": "Part 4 · Panorama", "t6": "Pipeline", "t7": "Quiz", "t8": "Summary", "t9": "Theme", "t10": "\n<div class=\"course\">Image Processing and Computer Vision · Self-study module, Chapter 6</div>\n<h1>Correct pairs decide the geometry, even when wrong pairs are mixed in</h1>\n<p class=\"lede\">Local features and geometric vision — detect keypoints, describe them, match them, then estimate a homography with RANSAC. Every figure and number in this module is computed in real time. Change a value and observe the result immediately.</p>\n<div class=\"parts\">\n<a href=\"#feat\"><span aria-label=\"Part 1\" class=\"n\">1</span><span><span class=\"t\">Interest points and descriptors</span><span class=\"s\">Harris · scale space and DoG · SIFT · ORB</span></span></a>\n<a href=\"#match\"><span aria-label=\"Part 2\" class=\"n\">2</span><span><span class=\"t\">Feature matching</span><span class=\"s\">Nearest neighbors and Lowe's ratio test</span></span></a>\n<a href=\"#homog\"><span aria-label=\"Part 3\" class=\"n\">3</span><span><span class=\"t\">Homography and RANSAC</span><span class=\"s\">Transformation hierarchy · DLT · inlier voting</span></span></a>\n<a href=\"#pano\"><span aria-label=\"Part 4\" class=\"n\">4</span><span><span class=\"t\">Panoramas and camera calibration</span><span class=\"s\">Blending · K and lens distortion</span></span></a>\n</div>\n", "t11": "RANSAC draws two points to build a hypothesis line, then counts the points inside the threshold band. The <span class=\"cn\" data-k=\"pro\">coral</span> line is the hypothesis with the most votes so far, and the dashed line is the least-squares fit, which the outliers pull away.", "t12": "Introduction", "t13": "Do two images show the same scene, and which transformation links the two views?", "t14": "\n<div>\n<p>Chapters 1–5 processed one image at a time. This chapter links two images of the same scene: which points correspond, and which single transformation connects the two views. This mechanism underlies panoramas, AR, robot localization and 3D vision.</p>\n<p>Chapter 3 used a known homography from 4 corners clicked by a person. In this chapter the algorithm finds hundreds of corresponding pairs by itself, some of them wrong, and still obtains the correct H by voting out the outliers. The last step reuses the warping mechanism of Chapter 3.</p>\n<div class=\"note\"><b>Key idea</b> Local features answer \"which points can be matched\", while geometric vision answers \"how are the two views related\".</div>\n</div>\n<div>\n<h3 style=\"margin-top:0\">Learning outcomes (CLO 1 · 4)</h3>\n<ul class=\"k\">\n<li><b>Detect and describe</b> — explain the properties of a good interest point, detect corners with Harris and explain the scale and rotation invariance of SIFT</li>\n<li><b>Match reliably</b> — match descriptors between images and reject ambiguous pairs with Lowe's ratio test (NNDR)</li>\n<li><b>Estimate robustly</b> — classify 2D transformations by the transformation hierarchy and estimate a homography with DLT inside RANSAC</li>\n<li><b>Build a system</b> — assemble a panorama stitching pipeline with OpenCV and calibrate a camera to find K and the distortion coefficients</li>\n</ul>\n</div>\n", "t15": "Pairs remaining after each pipeline stage (real image pair from the slides)", "t16": "Bar length is proportional to the number of pairs · 993 points were detected in image A and 434 in image B · the final stage reports a median reprojection error of 0.18 px", "t17": " I have studied the introduction", "t18": "Part 1 · ≈ 30 min", "t19": "Interest points and invariant descriptors", "t20": "\n<div>\n<p>An <b>interest point</b> or <b>keypoint</b> is a location that can be detected again (repeatability) after translation, rotation, scaling and illumination change, and that is distinctive, so its neighborhood separates it from all other points. A flat region does not change in any direction and an edge changes in one direction only, while a <b>corner</b> changes strongly in every direction and is therefore the best choice.</p>\n<p>Harris collects products of gradients inside a window into the <b>structure tensor</b> M. Its eigenvalues λ₁, λ₂ measure the change along two independent directions.</p>\n<div class=\"formula\">R = det(M) − α · trace(M)²</div>\n<p>R ≫ 0 is a corner · R &lt; 0 is an edge · |R| ≈ 0 is a flat region (α ≈ 0.04–0.06). Because det(M) = λ₁λ₂ and trace(M) = λ₁ + λ₂, the eigenvalues never have to be computed explicitly.</p>\n</div>\n<div>\n<p>Harris is invariant to rotation but not to scale: the window has a fixed size, so a scaled-down corner becomes a smooth curve and a scaled-up corner shows only a straight edge. <b>Scale space</b> solves this with a stack of increasingly blurred images, and the <b>difference of Gaussians (DoG)</b> responds most strongly to a blob whose size matches σ.</p>\n<div class=\"formula\">DoG(x, y, σ) = L(x, y, kσ) − L(x, y, σ)</div>\n<p>SIFT has four steps: detect extrema in DoG (compared with 26 neighbors), localize to sub-pixel accuracy and reject low-contrast or edge-like points, assign a dominant orientation, then describe with 4 × 4 cells × 8 bins = 128 dimensions. ORB uses FAST on an image pyramid, an orientation from the intensity centroid and a rotated BRIEF, giving a 256-bit binary string matched with the Hamming distance.</p>\n</div>\n", "t21": "Lab 1.1 · Harris response on a 5 × 5 patch", "t22": "Click a patch pixel to cycle its value 0 → 50 → 100 · central difference Iₓ = (I[x+1] − I[x−1]) / 2 · 3 × 3 window in the middle of the patch (<span class=\"cn\" data-k=\"piv\">yellow</span> frame) with equal weights · border pixels of the patch have zero gradient, as in the worked example of the slides", "t23": "Patch:", "t24": "Flat region", "t25": "Vertical edge", "t26": "L-shaped corner", "t27": "Diagonal edge", "t28": "Patch I: 0 = black to 100 = white · numbers are intensities", "t29": "Classification in (λ₁, λ₂) space · the two straight lines are R = 0 · the <span class=\"cn\" data-k=\"pro\">coral</span> point is the current patch", "t30": "<b>🔮 Predict before you adjust</b> Start from \"Vertical edge\", then click the pixels of the top row until the whole row is 0. Will R stay negative or become positive, and will λ₂ move away from 0?", "t31": "Worked example 6.1 · Harris response of three patches", "t32": "Three 5 × 5 patches: flat (all values 100), edge (vertical step) and corner (L-shaped step), using central differences, a 3 × 3 window and α = 0.04 — the sign of R alone separates the three cases.", "t33": "🔮 Predict before checking", "t34": " Which patch gives a negative R?\n      ", "t35": "Flat region", "t36": "Edge", "t37": "Corner", "t38": "Show next patch", "t39": "Show all", "t40": "Reset", "t41": "Lab 1.2 · Scale space and the characteristic scale from DoG", "t42": "The test image is a bright disk of radius r on black, 81 × 81 pixels, blurred with the same Gaussian as <code>cv2.GaussianBlur</code>. DoG = L(kσ) − L(σ) with k = 1.6 is evaluated at the blob center for σ from 1 to 8 in steps of 0.25. The characteristic scale σ* is the σ with the largest |DoG|.", "t43": "Blob radius:", "t44": "Displayed σ ", "t45": "Left: blob (0 = black, 1 = white) · right: DoG at the displayed σ (coolwarm colormap: blue = negative, gray = 0, red = positive)", "t46": "|DoG| at the center versus σ · white circle with black outline = σ* · <span class=\"cn\" data-k=\"piv\">yellow</span> line = displayed σ", "t47": "<b>🔮 Predict before you adjust</b> A blob with r = 4 gives σ* = 2.25. If the poster is photographed closer so that the blob has radius 8, what will σ* be, and how does this let SIFT find the same point again?", "t48": "<b>⚠️ Common misconception</b> A formula and its numbers must use the same constant. The blur stack in the slides multiplies σ by √2 at each level (1.6 → 2.26 → 3.2 → 4.53), whereas the σ* example uses DoG with k = 1.6, which gives 2.25 / 3.50 / 4.50. With a different k the σ* values change.", "t49": "<b>Real keypoint counts in the slides</b> SIFT finds 1,426 candidates. Rejecting low-contrast points leaves 905, and rejecting edge-like points leaves 651. After rotating the image by 35° and shrinking it to 0.6×, 250 of the 651 points can still be matched.", "t50": "Lab 1.3 · From the gradients of one cell to an 8-bin histogram and a unit vector", "t51": "The 4 × 4 cell from the worked example in the slides · <span class=\"cn\" data-k=\"field\">blue</span> arrows are the gradient of each pixel (central differences, border pixels repeated at the cell edge) · the pixel in the <span class=\"cn\" data-k=\"piv\">yellow</span> frame is the one computed by hand in the slides · directions are measured in image coordinates (y axis down)", "t52": "Contrast × 2", "t53": "Brightness + 50", "t54": "Rotate cell 90°", "t55": "Original cell", "t56": "Intensity 0 = black to 255 = white", "t57": "Bars = sum of gradient magnitudes in each 45° bin · numbers above the bars = values after normalizing to a unit vector", "t58": "<b>🔮 Predict before you adjust</b> Press \"Contrast × 2\": the histogram doubles, but does the unit vector change? And if you press \"Rotate cell 90°\", by how many bins does the histogram shift?", "t59": "<b>Why it is invariant</b> Adding a constant brightness does not change the gradients. Multiplying the contrast scales every value equally, which normalization removes. Since rotation shifts the histogram bins, SIFT first measures every direction relative to the keypoint's dominant orientation.", "t60": "Lab 1.4 · SURF: the integral image and box sums", "t61": "SURF keeps the structure of SIFT but replaces Gaussians with <b>box filters</b> computed from an <b>integral image</b> S, where S(y, x) is the sum of all pixels above and to the left of that position. The sum over any rectangle therefore takes only 4 reads.", "t62": "sum = D − B − C + A", "t63": "Click the left image once to choose one corner of the rectangle and again to choose the opposite corner · larger values are shown brighter in both images", "t64": "2 × 2 box", "t65": "3 × 4 box", "t66": "Whole image 6 × 6", "t67": "Image I, 6 × 6 · the <span class=\"cn\" data-k=\"piv\">yellow</span> frame is the selected rectangle", "t68": "Integral image S, 7 × 7 (the first row and column are 0, as in <code>cv2.integral</code>) · the <span class=\"cn\" data-k=\"pro\">coral</span> frames are the 4 values read", "t69": "<b>🔮 Predict before you adjust</b> Change the rectangle from 2 × 2 to 6 × 6. By what factor does the number of reads from the integral image grow?", "t70": "<b>What this means for SURF</b> The cost does not depend on the filter size, so SURF enlarges the filter 9 → 15 → 21 → 27 pixels on the original image instead of shrinking the image. It detects blobs with det(H) = DxxDyy − (0.9·Dxy)² and uses a descriptor of 4 × 4 cells × 4 values = 64 dimensions (SIFT uses 128).", "t71": "Lab 1.5 · ORB: the FAST corner test and the Hamming distance", "t72": "Left: a ring of 16 pixels of radius 3 around the center pixel Iₚ = 30 · click a ring pixel to cycle its value 5 → 30 → 60 · brighter when I &gt; Iₚ + t, darker when I &lt; Iₚ − t · the small numbers are the pixel indices 1–16", "t73": "Ring:", "t74": "Slide example (11 contiguous)", "t75": "Straight edge", "t76": "Scattered", "t77": "Hamming distance versus the Euclidean distance of bytes", "t78": "Click a bit to toggle it · white = bit 1 · black = bit 0 · <span class=\"cn\" data-k=\"pro\">coral</span> frame = differing bit (the XOR result)", "t79": "127 and 128", "t80": "0 and 1", "t81": "178 and 150", "t82": "11001010 and 01001110", "t83": "<b>⚠️ Common misconception</b> 127 and 128 differ by only 1 as numbers, yet all 8 bits flip. Each bit of a binary descriptor is the result of one brightness comparison, so the meaningful distance is the number of differing bits. If NORM_L2 is used with ORB, the code still runs without any warning, but the matching is meaningless.", "t84": "Lab 1.6 · ORB: why BRIEF must rotate with the patch", "t85": "BRIEF compares the brightness of 256 pixel pairs and outputs bit 1 when I(p) &lt; I(q). When the patch rotates but the pair positions stay fixed, many bits flip. ORB finds an orientation θ from the intensity centroid and rotates the pair positions by θ before comparing (steering).", "t86": "Patch rotation ", "t87": "Synthetic 31 × 31 patch (0 = black, larger = brighter) · left: original · right: rotated · <span class=\"cn\" data-k=\"field\">blue</span> lines = 8 sample pairs rotated by θ · <span class=\"cn\" data-k=\"pro\">coral</span> line = orientation θ", "t88": "Bits that differ from the original patch as the angle changes · fixed BRIEF (<span class=\"cn\" data-k=\"pro\">coral</span>) · steered BRIEF (<span class=\"cn\" data-k=\"field\">blue</span>)", "t89": "<b>🔮 Predict before you adjust</b> What is the Hamming distance of steered BRIEF when the patch is rotated by 45° and by 90°? Why is it exactly zero at 90° but not at 45°? (Hint: consider where the pixel grid lands after the rotation.)", "t90": "<b>Real image in the slides</b> With a 40° rotation, fixed BRIEF differs in 69 of 256 bits, while steered BRIEF differs in only 6.", "t91": "Detection and description in OpenCV", "t92": "Copy", "t93": "\n<div class=\"note\"><b>cornerHarris</b> uses Sobel and a window of size blockSize with an internal scale factor, so its values differ from the hand computation in Lab 1.1, but the sign and the peak locations agree.</div>\n<div class=\"note\"><b>KeyPoint</b> Each keypoint stores its position <code>pt</code>, size <code>size</code> (scale) and orientation <code>angle</code>, the results of SIFT steps 1–3.</div>\n<div class=\"note\"><b>SIFT or ORB</b> Prototype with SIFT for quality and deploy ORB when the frame rate matters: ORB is about 8 times faster (6 vs 48 ms on a 640 × 640 image) and uses 32 bytes per point instead of 512.</div>\n", "t94": "Review and discussion questions · Part 1", "t95": "<summary>Q1 · A poster on a wall is photographed twice: once head-on and once from twice the distance. Which SIFT step guarantees that the same keypoints appear in both images?</summary><div>Suggested answer: step 1, extremum detection in the DoG scale space. Each keypoint is found at its own characteristic scale. From twice the distance the blob is half as large, so σ* drops to about half, but it is still the same extremum (try it in Lab 1.2).</div>", "t96": "<summary>Q2 · Harris gives λ₁ = 900, λ₂ = 4 for a pixel on an edge. Estimate the sign of R and explain how the detector treats this pixel.</summary><div>Suggested answer: det = 3,600 and trace = 904, so R = 3,600 − 0.04 · 904² ≈ −29,089 &lt; 0. The detector classifies the pixel as an edge and does not select it as a keypoint, because the patch does not change when shifted along the edge, so its position is ambiguous.</div>", "t97": "<summary>Q3 · A drone must track local features at 60 fps on a small CPU. Choose between SIFT and ORB and name the distance function the matcher should use.</summary><div>Suggested answer: ORB with <code>cv2.NORM_HAMMING</code>, because detection and description are about 8 times faster, each point needs only 32 bytes, and matching uses XOR + popcount, which is very fast on a CPU.</div>", "t98": " I have studied Part 1", "t99": "Part 2 · ≈ 15 min", "t100": "Feature matching: decide by distinctiveness, not by distance", "t101": "\n<div>\n<p>For each descriptor in image A, the matcher searches for the closest one in image B, with the Euclidean distance for SIFT and the Hamming distance for ORB. <b>A nearest-neighbor search always returns an answer</b>, even when the point is occluded or outside the frame and has no true match, so the set of pairs contains plausible-looking errors.</p>\n<p>Every later step — homography, panorama and camera calibration — takes these pairs as input. If the pairs are wrong, the resulting geometry is distorted as well, so filtering happens twice: the ratio test at this stage and RANSAC in Part 3.</p>\n</div>\n<div>\n<p><b>Lowe's ratio test</b> compares the distance of the first nearest neighbor (d₁) with the second (d₂). A good match must clearly beat its runner-up.</p>\n<div class=\"formula\">d₁ / d₂ &lt; τ (τ ≈ 0.7–0.8)</div>\n<p>The question is not \"is d₁ small?\" but \"is d₁ much smaller than d₂?\". Lowe (2004) reports that this removes about 90% of the wrong matches while keeping almost all correct ones. This is why <code>knnMatch</code> uses k = 2.</p>\n</div>\n", "t102": "Worked example 6.2 · Ratio test on five pairs", "t103": "A single threshold τ applied to the five candidate pairs from the slides (default τ = 0.75). Move τ and observe which decisions change.", "t104": "🔮 Predict before checking", "t105": " At τ = 0.75, which of m3 (d₁ = 100) and m2 (d₁ = 90) passes?\n      ", "t106": "m2 only", "t107": "m3 only", "t108": "Both pass", "t109": "Neither passes", "t110": "Show decisions", "t111": "Lab 2.1 · The ratio test in descriptor space", "t112": "Simulated data: descriptors are 8-D vectors (real SIFT has 128 dimensions) · each mark is one query placed by its distances d₁ and d₂ · marks below the line d₁ = τ·d₂ pass the test · circle = has a true match · cross = no true match (occluded) · square = repeated pattern · click a mark to read its values", "t113": "Descriptor noise ", "t114": "New random set", "t115": "<span class=\"cn\" data-k=\"field\">blue</span> = the 1st nearest neighbor is the true match · <span class=\"cn\" data-k=\"pro\">coral</span> = wrong pair · faded = rejected", "t116": "Pairs that pass as τ changes: correct (<span class=\"cn\" data-k=\"field\">blue</span>) and wrong (<span class=\"cn\" data-k=\"pro\">coral</span>) · <span class=\"cn\" data-k=\"piv\">yellow</span> line = current τ", "t117": "<b>🔮 Predict before you adjust</b> Raise τ from 0.75 to 0.95. How differently do correct and wrong pairs increase, and why do the repeated-pattern queries fail even though their d₁ is small?", "t118": "<b>Real image pair in the slides</b> Of the 993 nearest-neighbor answers, 162 / 173 / 338 pairs remain at τ = 0.60 / 0.75 / 0.90. Lowering τ to 0.60 removes 11 more pairs, 2 of which are geometrically correct, for little benefit, because RANSAC removes wrong pairs anyway.", "t119": "Matching in OpenCV", "t120": "Copy", "t121": "\n<div class=\"note\"><b>k = 2</b> Ask for the two nearest neighbors, because the ratio test needs the distance of the runner-up.</div>\n<div class=\"note\"><b>The value of τ</b> Strict (0.6) gives fewer but more reliable pairs, loose (0.9) gives more pairs at higher risk.</div>\n<div class=\"note\"><b>NORM_HAMMING</b> Binary descriptors need the Hamming distance, not L2 — otherwise accuracy drops without any warning.</div>\n", "t122": "Review and discussion questions · Part 2", "t123": "<summary>Q1 · A building wall covered with repeated tiles produces many similar descriptors. Predict the effect of the ratio test on matching this wall and explain why that result is appropriate.</summary><div>Suggested answer: pairs on the repeated pattern have d₁ ≈ d₂, so the ratio is close to 1 and almost all of them are rejected. This is appropriate because those pairs really are ambiguous; keeping them would send many wrong pairs to geometric estimation (see the repeated-pattern group in Lab 2.1).</div>", "t124": "<summary>Q2 · Pair A: d₁ = 100, d₂ = 410 and pair B: d₁ = 90, d₂ = 105. Which one passes at τ = 0.75? Note that pair B has the smaller d₁.</summary><div>Suggested answer: pair A has a ratio of 0.244 and passes, while pair B has a ratio of 0.857 and is rejected, even though its d₁ is smaller, because pair B does not clearly beat its runner-up.</div>", "t125": "<summary>Q3 · The code switches from SIFT to ORB but keeps the L2 norm, the default of BFMatcher. It runs without errors. Explain what silently goes wrong.</summary><div>Suggested answer: L2 treats the descriptor bytes as numbers, e.g., 127 and 128 differ by only 1 although all 8 bits differ. The distances no longer reflect how many brightness comparisons differ, so the neighbor ranking and the ratio test are wrong throughout. <code>cv2.NORM_HAMMING</code> must be used.</div>", "t126": " I have studied Part 2", "t127": "Part 3 · ≈ 25 min", "t128": "Homography and robust estimation with RANSAC", "t129": "\n<div>\n<p><b>Transformation hierarchy</b>: translation (2 DOF) → Euclidean (3) → similarity (4) → affine (6) → projective, or homography (8). Each level adds degrees of freedom and preserves fewer properties. A model that is too complex fits the noise too closely (overfitting), while a model that is too simple cannot explain the data.</p>\n<p>A <b>homography</b> is a 3 × 3 matrix on homogeneous coordinates with 8 degrees of freedom. It applies when both images see the same plane, or when the camera only rotates about its optical center.</p>\n<div class=\"formula\">[x′, y′, w′]ᵀ = H [x, y, 1]ᵀ → (x′/w′, y′/w′)</div>\n</div>\n<div>\n<p>One point pair gives 2 equations, so 4 pairs (no 3 points collinear) give 8 equations. Stacked into an 8 × 9 matrix A, the system A·h = 0 is solved with the <b>direct linear transform (DLT)</b>: h is the right singular vector of the smallest singular value.</p>\n<p><b>RANSAC</b> repeats: draw a minimal subset → estimate the model → vote with the inliers whose reprojection error is below a threshold → keep the largest consensus, then refine with all inliers. The number of iterations needed is</p>\n<div class=\"formula\">N = log(1 − p) / log(1 − wˢ)</div>\n</div>\n", "t130": "Lab 3.1 · The transformation hierarchy on a unit square", "t131": "Model:", "t132": "Translation", "t133": "Euclidean", "t134": "Similarity", "t135": "Affine", "t136": "Projective", "t137": "Dashed = original unit square · <span class=\"cn\" data-k=\"field\">blue</span> shape = transformed square · <span class=\"cn\" data-k=\"pro\">coral</span> point = the center (0.5, 0.5) after the transformation", "t138": "<b>🔮 Predict before you adjust</b> In the projective model, if h₇ is increased from 0, does the center of the square still land on the mean of the four transformed corners?", "t139": "Lab 3.2 · Worked example 6.3: finding H with DLT", "t140": "Drag the four destination corners to change the correspondences · the source corners are fixed at (0, 0) (100, 0) (100, 100) (0, 100) · the <span class=\"cn\" data-k=\"field\">blue</span> grid is the source grid mapped by H · the <span class=\"cn\" data-k=\"pro\">coral</span> point is H(50, 50) and the cross is the mean of the destination corners", "t141": "Slide example", "t142": "Identity", "t143": "Three collinear points", "t144": "Pair shown in A ", "t145": "Pair 1", "t146": "Pair 2", "t147": "Pair 3", "t148": "Pair 4", "t149": "🔮 Predict before checking", "t150": " In the slide example, where does the center (50, 50) go?\n      ", "t151": "(60, 42.5), the mean of the destination corners", "t152": "(50, 50), unchanged", "t153": "Lab 3.3 · RANSAC versus least squares", "t154": "Line fitting with a minimal sample of s = 2 points (a homography uses s = 4 pairs, same principle) · <span class=\"cn\" data-k=\"field\">blue</span> points = inliers of the best hypothesis · faded points = outside the band · <span class=\"cn\" data-k=\"piv\">yellow</span> circles = the sample drawn in the latest iteration · dashed line = least squares on all points", "t155": "Outlier fraction ", "t156": "Threshold (units) ", "t157": "One iteration", "t158": "Run 20 iterations", "t159": "New random data", "t160": "<b>⚠️ Common misconception</b> RANSAC does not take a weighted average to down-weight outliers. Pairs outside the threshold band have no effect on the answer at all, neither in choosing the hypothesis nor in the final refinement.", "t161": "Worked example · One RANSAC iteration with a translation model", "t162": "Eight point pairs p → q. A translation model needs only 1 pair per iteration. The hypothesis is t = q − p of the drawn pair, the error of each pair is ‖(q − p) − t‖, and pairs with an error below 4 px count as votes.", "t163": "Round A: pair 1 drawn", "t164": "Round B: pair 3 drawn", "t165": "Refit from the inliers of round A", "t166": "Worked example 6.4 · Number of RANSAC iterations", "t167": "Inlier fraction w ", "t168": "Sample size s ", "t169": "1 (translation)", "t170": "2 (line)", "t171": "3 (affine)", "t172": "4 (homography)", "t173": "Confidence p ", "t174": "Number of iterations N versus the inlier fraction w (logarithmic vertical axis) · <span class=\"cn\" data-k=\"pro\">coral</span> bar = current w", "t175": "<b>🔮 Predict before you adjust</b> At s = 4 and p = 0.99, if w drops from 0.5 to 0.25, by roughly what factor does the number of iterations increase?", "t176": "Homography estimation in OpenCV", "t177": "Copy", "t178": "\n<div class=\"note\"><b>cv2.RANSAC</b> switches the solver from least-squares DLT to the full hypothesize-and-vote loop.</div>\n<div class=\"note\"><b>4.0</b> The inlier threshold in pixels — pairs with a reprojection error below 4 px count as inliers.</div>\n<div class=\"note\"><b>mask</b> Equals 1 for inliers. Always print the ratio: 150/200 means the geometry is reliable, whereas 12/200 means the panorama will be distorted beyond recognition.</div>\n", "t179": "Review and discussion questions · Part 3", "t180": "<summary>Q1 · A colleague flattens a photo of a curved (non-planar) book page with a single homography and gets wavy text. Which assumption of the homography definition fails?</summary><div>Suggested answer: a single homography applies when the scene is planar (or the camera only rotates). A curved page is not a plane, so different parts of the page need different transformations and a single H aligns only part of it.</div>", "t181": "<summary>Q2 · w = 0.6, p = 0.999, s = 4. Estimate N (hint: 0.6⁴ ≈ 0.13).</summary><div>Suggested answer: N = log(0.001) / log(1 − 0.1296) = 49.77 → 50 iterations (check it in worked example 6.4).</div>", "t182": "<summary>Q3 · RANSAC reports 95% inliers at a 4 px threshold, but the warped image is still off by several pixels across the whole image. Which RANSAC step (1–5) should be checked?</summary><div>Suggested answer: step 5, the refinement (re-estimating H from all inliers), may have been skipped, so H comes from only 4 sampled pairs; a threshold that is too loose may also accept pairs that are several pixels off as inliers.</div>", "t183": " I have studied Part 3", "t184": "Part 4 · ≈ 20 min", "t185": "Panorama stitching and camera calibration", "t186": "\n<div>\n<p>The panorama pipeline puts every part of this chapter in order: detect → describe → match (2-NN + ratio test) → estimate H with RANSAC → warp with inverse mapping and bilinear interpolation from Chapter 3 → blend.</p>\n<p>Even with perfect geometric alignment, differences in exposure and vignetting still make the seam visible. <b>Feathering</b> takes a weighted average according to the distance to the border of each image.</p>\n<div class=\"formula\">α = d_A / (d_A + d_B) · I = α·I_A + (1 − α)·I_B</div>\n<p>When the alignment is off, feathering over a wide region makes details overlap (ghosting). <b>Multi-band blending</b> therefore blends low frequencies over a wide region and high frequencies over a narrow region.</p>\n</div>\n<div>\n<p><b>Camera calibration</b> finds the intrinsic parameters K (fₓ, fᵧ, cₓ, cᵧ), which are fixed for a camera at one zoom setting, the extrinsic parameters R, t, which change with every image, and the lens distortion coefficients.</p>\n<div class=\"formula\">s·[u, v, 1]ᵀ = K·[R | t]·[X, Y, Z, 1]ᵀ</div>\n<p>Radial distortion is computed on the normalized image plane before multiplying by K: (x, y) = (X/Z, Y/Z), r² = x² + y², then the point is scaled by 1 + k₁r² + k₂r⁴. Wide-angle lenses usually have k₁ &lt; 0 (barrel distortion). Zhang's method uses 10–15 images of a checkerboard tilted and moved across the frame, and <code>cv2.calibrateCamera</code> returns the RMS error, K, the distortion coefficients, R and t.</p>\n<div class=\"note\"><b>Limits of a single homography</b> It works when the camera rotates about its optical center or the scene is far away. If the photographer walks sideways, near objects move more than far ones (parallax) and ghosting appears, which leads to multi-view 3D vision in Chapter 14.</div>\n</div>\n", "t187": "Lab 4.1 · Worked example of blending weights, and ghosting from misalignment", "t188": "Image A has data at x = 0–9 with brightness 120 · image B has data at x = 5–14 with brightness 180 · d = distance to the border of the valid region (the image border counts as a border), as computed with <code>cv2.distanceTransform</code> in the lab", "t189": "The strip below simulates one row of a wider panorama (120 pixels) with a single thin dark line in the overlap · intensity 0 = black to 255 = white", "t190": "Blending method:", "t191": "Hard seam (center cut)", "t192": "Feathering", "t193": "Multi-band", "t194": "Misalignment ", "t195": "Top: result image (grayscale) · bottom: intensity profile of the result (<span class=\"cn\" data-k=\"pro\">coral</span>) and the weight α of image A (<span class=\"cn\" data-k=\"field\">blue</span>)", "t196": "<b>🔮 Predict before you adjust</b> Choose \"Feathering\" and set the misalignment to 8 pixels. How many dark lines appear, and how does the darkness of each change? How does the result differ with \"Multi-band\"?", "t197": "Lab 4.2 · Worked example 6.5: projection and radial distortion", "t198": "Slide example X = (0.35, 0.25, 1.0)", "t199": "Part 4 quiz, item 6: (x, y) = (0.2, 0.1)", "t200": "Image of 640 × 480 · faint grid = no distortion · <span class=\"cn\" data-k=\"field\">blue</span> lines = with distortion · <span class=\"cn\" data-k=\"pro\">coral</span> point = the worked-example point", "t201": "<b>⚠️ Common misconception</b> Distortion is not computed directly on the pixel coordinates (u, v). The factor 1 + k₁r² + k₂r⁴ uses r on the normalized image plane before multiplying by K. <br/>Separately, a calibration with RMS = 2.5 px and cₓ = 150 for an image 640 px wide is not reliable: cₓ should be near 320 and the RMS below 1 px.", "t202": "Blending and calibration in OpenCV", "t203": "Copy", "t204": "\n<div class=\"note\"><b>warpPerspective</b> uses inverse mapping and bilinear interpolation, as in Chapter 3.</div>\n<div class=\"note\"><b>calibrateCamera</b> RMS = √(Σe² / N) of the reprojection errors over all corners. Good real images usually reach RMS &lt; 0.5 px.</div>\n<div class=\"note\"><b>projectPoints</b> projects 3D points with distortion and reproduces worked example 6.5 exactly (590.12, 432.94).</div>\n", "t205": "Review and discussion questions · Part 4", "t206": "<summary>Q1 · Why does walking sideways while shooting a panorama cause ghosting?</summary><div>Suggested answer: parallax makes near and far objects move by different amounts. A single homography aligns only one plane, so objects off that plane overlap in the blended region.</div>", "t207": "<summary>Q2 · An image pair yields 30 inliers out of 200 pairs that passed the ratio test. Analyze this before trusting the resulting H.</summary><div>Suggested answer: 15% is below the guideline of about 25%, which indicates little overlap or many repeated patterns. Shoot with more overlap or adjust τ, then check the inlier ratio again.</div>", "t208": "<summary>Q3 · Does panorama stitching need K, and which tasks do?</summary><div>Suggested answer: stitching estimates H directly from point pairs, so it does not need K. Measuring real sizes from an image, undistorting images and 3D tasks need K and the distortion coefficients.</div>", "t209": " I have studied Part 4", "t210": "Synthesis", "t211": "Stitching pipeline: from two views to one panorama", "t212": "<span>Detect · describe<small>Part 1</small></span><s>→</s><span>2-NN · ratio test<small>Part 2</small></span><s>→</s><span>H with RANSAC<small>Part 3</small></span><s>→</s><span>Warp<small>Ch. 3</small></span><s>→</s><span>Blend<small>Part 4</small></span>", "t213": "A synthetic planar scene seen from two viewpoints, so a single homography relates them (the true one is known) · keypoints are simulated at the corners of the shapes, and descriptors are simulated as noisy 16-D vectors, including points seen in only one view and a repeated-pattern group · choose a stage to see its result · grayscale shows 0 = black to 255 = white · <span class=\"cn\" data-k=\"field\">blue</span> lines = pairs that are correct according to the true homography · <span class=\"cn\" data-k=\"pro\">coral</span> lines = wrong pairs", "t214": "RANSAC threshold ", "t215": "Descriptor noise ", "t216": "New random set", "t217": "<b>Link to the lab</b> The lab <code>HandsOn06_LocalFeatures_GeometricVision.ipynb</code> builds this pipeline with OpenCV on real images: (1) SIFT versus ORB, (2) knnMatch and the ratio test at τ = 0.6 / 0.75 / 0.9, (3) findHomography with RANSAC and a visualization of inliers versus outliers, (4) a panorama by warping and feathering, (5) camera calibration with a checkerboard — the submission is panorama.jpg, the matrix K and a 5-line reflection on the effect of changing τ.", "t218": "Self-test", "t219": "End-of-part questions by Bloom's Revised Taxonomy level", "t220": "Questions with an answer box are checked instantly; for the others, write your answer first and then open the solution · auto-checked score: ", "t221": " I have completed the quiz", "t222": "Summary", "t223": "Five key ideas of this chapter", "t224": "\n<div class=\"note\"><b>1 · A good feature is repeatable and distinctive</b><br/>Corners pass both criteria, while flat regions and edges fail. Harris measures this with the structure tensor: R = det(M) − α·trace(M)².</div>\n<div class=\"note\"><b>2 · SIFT builds invariance step by step</b><br/>Scale from the DoG scale space, rotation from the dominant orientation, illumination from normalization — 4 × 4 × 8 = 128 dimensions. ORB gives a 256-bit binary string matched with the Hamming distance.</div>\n<div class=\"note\"><b>3 · Match by distinctiveness, not by distance</b><br/>2-NN + Lowe's ratio test (d₁/d₂ &lt; 0.7–0.8) removes most ambiguous matches.</div>\n<div class=\"note\"><b>4 · RANSAC makes geometric estimation robust to wrong data</b><br/>Draw 4 pairs, estimate H with DLT, vote, keep the largest consensus, then refine — N = log(1 − p)/log(1 − wˢ) iterations.</div>\n<div class=\"note\"><b>5 · Camera calibration links pixels to the real world</b><br/>s·[u, v, 1]ᵀ = K·[R | t]·X. Zhang's method uses a checkerboard in many views to find K and the distortion coefficients; check the result with RMS &lt; 1 px.</div>\n<div class=\"note\"><b>Looking ahead</b><br/>From Chapter 7 on, CNNs learn descriptors from data while the pipeline stays the same, and RANSAC returns in stereo, SLAM and structure-from-motion.</div>\n", "t225": "Glossary", "t226": "References", "t227": "\n<li>Lowe (2004). Distinctive Image Features from Scale-Invariant Keypoints. <i>IJCV</i>. — scale space, the SIFT descriptor and the ratio test</li>\n<li>Harris &amp; Stephens (1988). A Combined Corner and Edge Detector. <i>Alvey Vision Conference</i>.</li>\n<li>Fischler &amp; Bolles (1981). Random Sample Consensus. <i>CACM</i>.</li>\n<li>Rublee et al. (2011). ORB: An Efficient Alternative to SIFT or SURF. <i>ICCV</i>. · Bay et al. (2006). SURF. <i>ECCV</i>.</li>\n<li>Zhang (2000). A Flexible New Technique for Camera Calibration. <i>IEEE TPAMI</i>.</li>\n<li>Szeliski (2022). <i>Computer Vision: Algorithms and Applications</i>, 2nd ed. — Chapters 7, 8 and 11 · OpenCV documentation: <a href=\"https://docs.opencv.org/\">docs.opencv.org</a></li>\n", "t228": "<div class=\"wrap\">Image Processing and Computer Vision · Chapter 6 — Local Features and Geometric Vision · Asst. Prof. Dr. Praisan Padungweang · College of Computing, Khon Kaen University</div>"}, "a": {"a229": "Choose theme", "a230": "Part 1", "a231": "Part 2", "a232": "Part 3", "a233": "Part 4", "a234": "RANSAC draws two points to build a hypothesis line and counts the inliers; the line with the most votes passes through the true points without being pulled by the outliers"}, "title": "Chapter 6 · Local Features and Geometric Vision", "titleTh": "บทที่ 6 · คุณลักษณะเฉพาะที่และการมองเห็นเชิงเรขาคณิต"};</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+let LANG=(()=>{try{return JSON.parse(localStorage.getItem('ipcv-l06-v1')||'{}').lang==='en'?'en':'th'}catch(e){return'th'}})();const tr=(a,b)=>LANG==='en'?b:a;
+const C={},RGB={},ROOT=document.documentElement;
+const NM={bauhaus:{pro:['สีชมพูแดง','coral'],field:['สีน้ำเงิน','blue'],piv:['สีเหลือง','yellow']},holo:{pro:['สีส้ม','orange'],field:['สีฟ้า','cyan'],piv:['สีขาว','white']},blueprint:{pro:['สีแดง','red'],field:['สีขาว','white'],piv:['สีฟ้าอ่อน','light blue']},tilt:{pro:['สีส้มอิฐ','terracotta'],field:['สีน้ำเงิน','blue'],piv:['สีเหลือง','yellow']},comic:{pro:['สีแดง','red'],field:['สีน้ำเงิน','blue'],piv:['สีทองเหลือง','brass']}};
+const hex2=h=>{h=h.trim().replace('#','');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
+function ca(k,a){const[r,g,b]=RGB[k];return`rgba(${r},${g},${b},${a})`}
+function readTheme(){const cs=getComputedStyle(ROOT);for(const k of['field','pro','pivot','ink','card','sec'])RGB[k]=hex2(cs.getPropertyValue('--'+k));
+ Object.assign(C,{scr:ca('card',1),beam:ca('field',1),txt:ca('ink',1),hot:ca('ink',1),amber:ca('pro',1),pivot:ca('pivot',1),dim:ca('ink',.16),glow:ROOT.dataset.skin==='holo',mono:cs.getPropertyValue('--fm').trim()||'monospace'});
+ const n0=NM[ROOT.dataset.skin]||NM.bauhaus,li=LANG==='en'?1:0;C.nm={pro:n0.pro[li],field:n0.field[li],piv:n0.piv[li]};document.querySelectorAll('.cn').forEach(e=>e.textContent=C.nm[e.dataset.k]);}
+readTheme();
+const CW=[[59,76,192],[98,130,234],[141,176,254],[185,208,249],[221,220,220],[245,196,172],[244,152,122],[221,95,75],[180,4,38]];
+function cwRGB(t){t=Math.max(0,Math.min(1,t))*8;const i=Math.min(7,Math.floor(t)),f=t-i,a=CW[i],b=CW[i+1];return a.map((v,k)=>Math.round(v+(b[k]-v)*f))}
+const cw=t=>`rgb(${cwRGB(t).join(',')})`;
+const redraws=[];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MONO='"JetBrains Mono",monospace';
+const fx=(v,n=2)=>(Math.abs(v)<5e-13?0:v).toFixed(n);
+
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(1,r.width),h=Math.max(1,r.height);
+  const W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return{c,w,h};}
+function stroke(c,path,col,wid=1.6){c.save();c.lineJoin='round';c.lineCap='round';col=col||C.beam;c.strokeStyle=col;if(C.glow){c.shadowColor=col;c.shadowBlur=8}c.lineWidth=wid*1.3;c.beginPath();path(c);c.stroke();c.restore();}
+function dot(c,x,y,r,col){col=col||C.hot;c.save();c.fillStyle=col;c.beginPath();c.arc(x,y,r*1.15,0,7);c.fill();c.restore();}
+function text(c,s,x,y,col,size=12,align='left',base='alphabetic'){c.save();c.font=`${size}px ${C.mono}`;c.fillStyle=col||C.txt;c.textAlign=align;c.textBaseline=base;c.fillText(s,x,y);c.restore();}
+function hrect(c,x,y,w,h,col,lw){c.save();c.setLineDash([]);c.strokeStyle='#000';c.lineWidth=lw+3;c.strokeRect(x,y,w,h);c.strokeStyle=col;c.lineWidth=lw;c.strokeRect(x,y,w,h);c.restore()}
+function dotted(c,x1,y1,x2,y2,col){c.save();c.strokeStyle=col||C.dim;c.setLineDash([1,4]);c.lineWidth=1;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.restore();}
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function onResize(el,fn){redraws.push(fn);new ResizeObserver(()=>fn()).observe(el)}
+function seg(btns,attr,cb){btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset[attr])}))}
+
+/* ---------- progress ---------- */
+const KEY='ipcv-l06-v1';let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+store.done=store.done||{};store.quiz=store.quiz||{};
+const doneBoxes=[...document.querySelectorAll('[data-done]')];
+function meter(){const total=doneBoxes.length,n=doneBoxes.filter(b=>b.checked).length,p=Math.round(100*n/total);$('mbar').style.width=p+'%';$('mtxt').textContent=p+'%';}
+doneBoxes.forEach(b=>{b.checked=!!store.done[b.dataset.done];b.addEventListener('change',()=>{store.done[b.dataset.done]=b.checked;save();meter()})});meter();
+const navLinks=[...document.querySelectorAll('#nav a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)navLinks.forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+e.target.id))})},{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section.part').forEach(s=>io.observe(s));
+document.querySelectorAll('pre button.copy').forEach(b=>b.addEventListener('click',()=>{const q=b.parentElement.cloneNode(true);q.querySelector('button').remove();const t=q.textContent;
+  navigator.clipboard.writeText(t).then(()=>{b.textContent=tr('คัดลอกแล้ว','Copied');setTimeout(()=>b.textContent=tr('คัดลอก','Copy'),1500)}).catch(()=>{b.textContent=tr('คัดลอกไม่ได้','Copy failed')})}));
+/* ---------- shared math ---------- */
+function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-10)return null;[M[c],M[p]]=[M[p],M[c]];
+  for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[n]/r[i])}
+function dlt(src,dst){if(src.length===4){const A=[],b=[];src.forEach(([x,y],i)=>{const[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)});const h=solve(A,b);return h?[[h[0],h[1],h[2]],[h[3],h[4],h[5]],[h[6],h[7],1]]:null}
+  const N=Array.from({length:8},()=>Array(8).fill(0)),r=Array(8).fill(0);src.forEach(([x,y],i)=>{const[u,v]=dst[i];for(const[row,t]of[[[x,y,1,0,0,0,-u*x,-u*y],u],[[0,0,0,x,y,1,-v*x,-v*y],v]])for(let a=0;a<8;a++){r[a]+=row[a]*t;for(let c=0;c<8;c++)N[a][c]+=row[a]*row[c]}});
+  const h=solve(N,r);return h?[[h[0],h[1],h[2]],[h[3],h[4],h[5]],[h[6],h[7],1]]:null}
+function hmap(H,x,y){const w=H[2][0]*x+H[2][1]*y+H[2][2];return[(H[0][0]*x+H[0][1]*y+H[0][2])/w,(H[1][0]*x+H[1][1]*y+H[1][2])/w,w]}
+function inv3(m){const[a,b,c]=m[0],[d,e,f]=m[1],[g,h,i]=m[2],A=e*i-f*h,B=-(d*i-f*g),Cc=d*h-e*g,det=a*A+b*B+c*Cc;
+  const r=[[A,-(b*i-c*h),b*f-c*e],[B,a*i-c*g,-(a*f-c*d)],[Cc,-(a*h-b*g),a*e-b*d]].map(x=>x.map(v=>v/det));return r.map(x=>x.map(v=>v/r[2][2]))}
+function mul3(a,b){return a.map((r,i)=>b[0].map((_,j)=>r.reduce((s,v,k)=>s+v*b[k][j],0)))}
+const sup=n=>String(n).replace(/-/g,'⁻').replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+function sci(v,d=3){if(v===0)return'0';const e=Math.floor(Math.log10(Math.abs(v)));if(e<5)return(v>0?'':'−')+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:2});const m=v/10**e;return`${v<0?'−':'+'}${Math.abs(m).toFixed(d).replace(/0+$/,'').replace(/\.$/,'')}×10${sup(e)}`}
+const mm=v=>(v<0?'−':'')+Math.abs(v).toFixed(2);
+function grayCell(c,x,y,w,h,g){g=Math.max(0,Math.min(255,Math.round(g)));c.fillStyle=`rgb(${g},${g},${g})`;c.fillRect(x,y,w,h)}
+function imgDraw(c,arr,W,H,x,y,w,h,col){const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d'),id=g.createImageData(W,H);for(let i=0;i<W*H;i++){const[r,gg,b]=col(arr[i]);id.data[4*i]=r;id.data[4*i+1]=gg;id.data[4*i+2]=b;id.data[4*i+3]=255}g.putImageData(id,0,0);c.save();c.imageSmoothingEnabled=false;c.drawImage(o,x,y,w,h);c.restore()}
+function axes(c,L,R,T,B){c.save();c.strokeStyle=ca('ink',.5);c.lineWidth=1;c.beginPath();c.moveTo(L,T);c.lineTo(L,B);c.lineTo(R,B);c.stroke();c.restore()}
+function ring(c,x,y,r){c.save();c.lineWidth=4;c.strokeStyle='#000';c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.lineWidth=2;c.strokeStyle='#fff';c.stroke();c.restore()}
+function predict(box,right,okTh,okEn,noTh,noEn,cb){let pick=null;const show=()=>{if(pick===null)return;const ok=pick===right,fb=$(box+'Fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?tr(okTh,okEn):tr(noTh,noEn)};
+ document.querySelectorAll('#'+box+' button').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.a;show();if(cb)cb()}));redraws.push(show)}
+const unpick=a=>document.querySelectorAll('['+a+']').forEach(b=>b.classList.remove('on'));
+
+/* scope bars */
+function scope(){$('scopeBars').innerHTML=[[993,tr('ตรวจหา · จุดสำคัญ SIFT ในภาพ A','Detect · SIFT keypoints in image A')],[993,tr('จับคู่ 2-NN · หนึ่งคำตอบต่อหนึ่งจุด','2-NN match · one answer per point')],[173,tr('การทดสอบอัตราส่วน τ = 0.75 (17%)','Ratio test τ = 0.75 (17%)')],[164,tr('คู่สอดคล้องของ RANSAC ที่ 4 px (95%)','RANSAC inliers at 4 px (95%)')]]
+  .map(([n,b])=>`<div style="grid-template-columns:64px minmax(0,1fr)"><span style="color:var(--pro)">${n}</span><span><i style="width:${(100*n/993).toFixed(1)}%"></i><span style="font-family:'Noto Sans Thai';font-size:14px;color:var(--ink)">${b}</span></span></div>`).join('')}scope();redraws.push(scope);
+
+/* ---------- hero: RANSAC animation ---------- */
+{const cv=$('heroCv'),r=rng(11),P=[];for(let i=0;i<26;i++){const x=.3+9.4*r();P.push([x,.42*x+1.2+gauss(r)*.18,1])}
+ for(let i=0;i<11;i++)P.push([.5+4.5*r(),4.6+2.6*r(),0]);
+ const n=P.length,sx=P.reduce((s,p)=>s+p[0],0)/n,sy=P.reduce((s,p)=>s+p[1],0)/n;let sxy=0,sxx=0;P.forEach(([x,y])=>{sxy+=(x-sx)*(y-sy);sxx+=(x-sx)**2});const lsM=sxy/sxx,lsB=sy-lsM*sx,THR=.35;
+ const hyp=[];const r2=rng(5);let best=null;for(let k=0;k<16;k++){let i=Math.floor(r2()*n),j=Math.floor(r2()*n);if(i===j)j=(j+1)%n;const[x1,y1]=P[i],[x2,y2]=P[j],m=(y2-y1)/(x2-x1),b=y1-m*x1,d=Math.hypot(1,m);
+   const inl=P.map(([x,y])=>Math.abs(y-m*x-b)/d<THR);const cnt=inl.filter(Boolean).length;if(!best||cnt>best.cnt)best={m,b,cnt,inl,k};hyp.push({i,j,m,b,cnt,inl,best:{...best}})}
+ let t0=performance.now();
+ function draw(now){const{c,w,h}=fit(cv);const L=34,R=w-12,T=12,B=h-28,X=x=>L+(R-L)*x/10,Y=y=>B-(B-T)*y/8;
+  for(let x=0;x<=10;x+=2){dotted(c,X(x),T,X(x),B);text(c,String(x),X(x),h-10,C.txt,12,'center')}for(let y=0;y<=8;y+=2){dotted(c,L,Y(y),R,Y(y));text(c,String(y),L-8,Y(y)+4,C.txt,12,'right')}
+  const k=RM?15:Math.floor(Math.max(0,now-t0)/1100)%17,H=hyp[Math.min(k,15)],bst=H.best;
+  c.save();c.strokeStyle=ca('ink',.6);c.setLineDash([6,5]);c.lineWidth=1.5;c.beginPath();c.moveTo(X(0),Y(lsB));c.lineTo(X(10),Y(lsM*10+lsB));c.stroke();c.restore();
+  const d=THR*Math.hypot(1,bst.m);c.save();c.fillStyle=ca('pro',.13);c.beginPath();c.moveTo(X(0),Y(bst.b+d));c.lineTo(X(10),Y(bst.m*10+bst.b+d));c.lineTo(X(10),Y(bst.m*10+bst.b-d));c.lineTo(X(0),Y(bst.b-d));c.fill();c.restore();
+  if(k<16&&!RM)stroke(c,c=>{c.moveTo(X(0),Y(H.b));c.lineTo(X(10),Y(H.m*10+H.b))},ca('field',.55),1);
+  stroke(c,c=>{c.moveTo(X(0),Y(bst.b));c.lineTo(X(10),Y(bst.m*10+bst.b))},C.amber,2.2);
+  P.forEach(([x,y],i)=>dot(c,X(x),Y(y),3.2,bst.inl[i]?C.beam:ca('ink',.28)));
+  if(k<16&&!RM)for(const q of[H.i,H.j]){c.save();c.strokeStyle=C.pivot;c.lineWidth=2.5;c.beginPath();c.arc(X(P[q][0]),Y(P[q][1]),8,0,7);c.stroke();c.restore()}
+  text(c,tr(`รอบ ${Math.min(k,15)+1} · คะแนนรอบนี้ ${H.cnt} · ดีที่สุด ${bst.cnt} / ${n}`,`Iteration ${Math.min(k,15)+1} · votes now ${H.cnt} · best ${bst.cnt} / ${n}`),L+22,T+18,C.hot,13);
+  if(!RM)requestAnimationFrame(draw)}
+ if(RM)onResize(cv,()=>draw(0));else requestAnimationFrame(draw);}
+
+/* ---------- Part 1: Harris ---------- */
+function harrisOf(P,al){const g=(y,x)=>P[y][x],Ix=[],Iy=[];for(let y=0;y<5;y++){Ix.push([]);Iy.push([]);for(let x=0;x<5;x++){Ix[y].push(x>0&&x<4?(g(y,x+1)-g(y,x-1))/2:0);Iy[y].push(y>0&&y<4?(g(y+1,x)-g(y-1,x))/2:0)}}
+ let a=0,b=0,c=0;for(let y=1;y<4;y++)for(let x=1;x<4;x++){a+=Ix[y][x]**2;b+=Ix[y][x]*Iy[y][x];c+=Iy[y][x]**2}
+ const det=a*c-b*b,trc=a+c,R=det-al*trc*trc,q=Math.sqrt(((a-c)/2)**2+b*b),l1=trc/2+q,l2=trc/2-q;return{Ix,Iy,a,b,c,det,trc,R,l1,l2:Math.abs(l2)<1e-9?0:l2}}
+const HP={flat:()=>Array.from({length:5},()=>Array(5).fill(100)),edge:()=>Array.from({length:5},()=>[0,0,100,100,100]),corner:()=>Array.from({length:5},(_,y)=>Array.from({length:5},(_,x)=>y<2||x<2?0:100)),diag:()=>Array.from({length:5},(_,y)=>Array.from({length:5},(_,x)=>x+y>=4?100:0))};
+const hcls=(H)=>H.trc<1?tr('บริเวณเรียบ','flat'):H.R>0?tr('มุม','corner'):tr('ขอบ','edge');
+{let P=HP.corner();const al=()=>+$('hAl').value;
+ function draw(){const H=harrisOf(P,al());
+  {const{c,w,h}=fit($('hP')),s=Math.min(w,h)/5;for(let y=0;y<5;y++)for(let x=0;x<5;x++){grayCell(c,x*s+1,y*s+1,s-2,s-2,P[y][x]*2.55);text(c,String(P[y][x]),x*s+s/2,y*s+s/2+5,P[y][x]>50?'#000':'#fff',14,'center')}
+   c.fillStyle='#444';hrect(c,s,s,3*s,3*s,C.pivot,3)}
+  {const{c,w,h}=fit($('hL')),L=46,R=w-12,T=12,B=h-36,mx=Math.max(20000,H.l1*1.15),X=v=>L+(R-L)*v/mx,Y=v=>B-(B-T)*v/mx,a=al();
+   const disc=Math.sqrt((1-2*a)**2-4*a*a),m1=((1-2*a)-disc)/(2*a),m2=1/m1;
+   c.save();c.fillStyle=ca('pro',.12);c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(mx),Y(Math.min(mx,m1*mx)));c.lineTo(X(mx),Y(mx));c.lineTo(X(Math.min(mx,mx/m2*1)),Y(mx));c.closePath();c.fill();c.restore();
+   c.save();c.fillStyle=ca('sec',.35);c.beginPath();c.moveTo(X(0),Y(0));c.arc(X(0),Y(0),(R-L)*.1,-Math.PI/2,0);c.closePath();c.fill();c.restore();
+   axes(c,L,R,T,B);for(const m of[m1,m2])stroke(c,c=>{c.moveTo(X(0),Y(0));m<=1?c.lineTo(X(mx),Y(m*mx)):c.lineTo(X(mx/m),Y(mx))},ca('ink',.7),1);
+   text(c,tr('มุม (R > 0)','corner (R > 0)'),X(mx*.55),Y(mx*.62),C.hot,13,'center');text(c,tr('ขอบ (R < 0)','edge (R < 0)'),X(mx*.8),Y(mx*.06)-6,C.hot,13,'center');text(c,tr('ขอบ','edge'),X(mx*.05)+4,Y(mx*.85),C.hot,13);text(c,tr('เรียบ','flat'),X(mx*.02)+4,Y(mx*.03)-4,C.hot,12);
+   text(c,'λ₁',R,h-3,C.hot,14,'right');text(c,'λ₂',L-36,T+12,C.hot,14);text(c,String(Math.round(mx)),R,B+16,C.txt,11,'right');text(c,'0',L-6,B+14,C.txt,11,'right');
+   ring(c,X(H.l1),Y(H.l2),7);dot(c,X(H.l1),Y(H.l2),4,C.amber)}
+  const tab=(I,nm)=>`<tr><th colspan="3">${nm} ${tr('ในหน้าต่าง 3 × 3','in the 3 × 3 window')}</th></tr>`+[1,2,3].map(y=>'<tr>'+[1,2,3].map(x=>`<td>${fx(I[y][x],1)}</td>`).join('')+'</tr>').join('');
+  $('hIx').innerHTML=tab(H.Ix,'Iₓ');$('hIy').innerHTML=tab(H.Iy,'Iᵧ');
+  $('hRo').textContent=`M = [[${H.a}, ${H.b}], [${H.b}, ${H.c}]]   (ΣIₓ², ΣIₓIᵧ, ΣIᵧ²)\ndet(M) = ${sci(H.det)}   trace(M) = ${sci(H.trc)}\nλ₁ = ${fx(H.l1,1)}   λ₂ = ${fx(H.l2,1)}   (λ₁λ₂ = det, λ₁ + λ₂ = trace)\nR = det − ${al()}·trace² = ${sci(H.R)}   →   ${hcls(H)}`}
+ $('hP').addEventListener('click',e=>{const r=$('hP').getBoundingClientRect(),s=Math.min(r.width,r.height)/5,x=Math.floor((e.clientX-r.left)/s),y=Math.floor((e.clientY-r.top)/s);if(x>=0&&x<5&&y>=0&&y<5){P[y][x]=(P[y][x]+50)%150;unpick('data-hp');draw()}});
+ seg([...document.querySelectorAll('[data-hp]')],'hp',k=>{P=HP[k]();draw()});document.querySelector('[data-hp=corner]').classList.add('on');$('hAl').onchange=draw;
+ onResize($('hP'),draw);}
+/* worked example 6.1 */
+{let k=0;function render(){const rows=[[tr('บริเวณเรียบ','Flat'),HP.flat()],[tr('ขอบ','Edge'),HP.edge()],[tr('มุม','Corner'),HP.corner()]];
+  let h=`<tr><th>${tr('แพตช์','Patch')}</th><th>M</th><th>det</th><th>trace</th><th>λ₁, λ₂</th><th>R</th><th>${tr('ผล','Result')}</th></tr>`;
+  rows.forEach(([nm,P],i)=>{const H=harrisOf(P,.04);h+=i<k?`<tr><td>${nm}</td><td>[[${H.a}, ${H.b}], [${H.b}, ${H.c}]]</td><td>${sci(H.det)}</td><td>${sci(H.trc)}</td><td>${fx(H.l1,0)}, ${fx(H.l2,0)}</td><td class="${H.R<0?'hi':''}">${sci(H.R)}</td><td>${hcls(H)}</td></tr>`:`<tr><td>${nm}</td>`+'<td class="hid">·</td>'.repeat(6)+'</tr>'});$('w1T').innerHTML=h}
+ redraws.push(render);$('w1Next').onclick=()=>{if(k<3)k++;render()};$('w1All').onclick=()=>{k=3;render()};$('w1Reset').onclick=()=>{k=0;render()};render();
+ predict('w1Pred','1','ถูกต้อง: ขอบมี λ₂ = 0 จึงได้ det = 0 และ R = −0.04·15000² = −9.0×10⁶','Correct: the edge has λ₂ = 0, so det = 0 and R = −0.04·15000² = −9.0×10⁶','ยังไม่ถูก — กด "แสดงทั้งหมด" แล้วดูเครื่องหมายของ R','Not quite — press "Show all" and look at the sign of R');}
+
+/* ---------- DoG scale space ---------- */
+{const N=81,c0=40,K=1.6;function kern(s){const ks=Math.round(s*8+1)|1,r=(ks-1)/2,g=[];let t=0;for(let i=-r;i<=r;i++){const v=Math.exp(-i*i/(2*s*s));g.push(v);t+=v}return{g:g.map(v=>v/t),r}}
+ function centerL(rad,s){const{g,r}=kern(s);let v=0;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(i*i+j*j<=rad*rad)v+=g[i+r]*g[j+r];return v}
+ function blur(img,s){const{g,r}=kern(s),rf=i=>{while(i<0||i>=N)i=i<0?-i:2*N-2-i;return i},t=new Float64Array(N*N),o=new Float64Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0;for(let k=-r;k<=r;k++)v+=g[k+r]*img[y*N+rf(x+k)];t[y*N+x]=v}for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0;for(let k=-r;k<=r;k++)v+=g[k+r]*t[rf(y+k)*N+x];o[y*N+x]=v}return o}
+ const SIG=[];for(let s=1;s<=8.001;s+=.25)SIG.push(Math.round(s*100)/100);
+ let rad=4,cache={};function curve(r){if(!cache[r])cache[r]=SIG.map(s=>centerL(r,K*s)-centerL(r,s));return cache[r]}
+ function draw(){rad=+$('dR').value;const s=+$('dS').value;$('dRV').textContent=rad;$('dSV').textContent=s.toFixed(2);
+  const cu=curve(rad),ab=cu.map(Math.abs),ki=ab.indexOf(Math.max(...ab)),ss=SIG[ki];
+  const img=new Float64Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++)img[y*N+x]=(x-c0)**2+(y-c0)**2<=rad*rad?1:0;const D=blur(img,K*s),E=blur(img,s),dog=D.map((v,i)=>v-E[i]);const mx=Math.max(...dog.map(Math.abs))||1;
+  {const{c,w,h}=fit($('dA')),sz=Math.min(w/2-6,h);imgDraw(c,img,N,N,0,0,sz,sz,v=>v?[242,242,242]:[0,0,0]);imgDraw(c,dog,N,N,w-sz,0,sz,sz,v=>cwRGB(.5+.5*v/mx));
+   text(c,`r = ${rad}`,6,16,'#fff',12);text(c,`σ = ${s.toFixed(2)}`,w-sz+6,16,'#000',12)}
+  {const{c,w,h}=fit($('dB')),L=52,R=w-12,T=14,B=h-34,my=Math.max(...ab)*1.12,X=v=>L+(R-L)*(v-1)/7,Y=v=>B-(B-T)*v/my;axes(c,L,R,T,B);
+   for(let v=1;v<=8;v++){dotted(c,X(v),T,X(v),B);text(c,String(v),X(v),B+16,C.txt,12,'center')}text(c,'σ',R,h-6,C.hot,14,'right');text(c,'|DoG|',6,T+8,C.hot,12);text(c,fx(my/1.12,3),L-6,Y(my/1.12)+4,C.txt,11,'right');
+   stroke(c,c=>{SIG.forEach((v,i)=>i?c.lineTo(X(v),Y(ab[i])):c.moveTo(X(v),Y(ab[i])))},C.beam,1.6);
+   c.save();c.strokeStyle=C.pivot;c.lineWidth=2;c.beginPath();c.moveTo(X(s),T);c.lineTo(X(s),B);c.stroke();c.restore();ring(c,X(ss),Y(ab[ki]),7);text(c,`σ* = ${ss.toFixed(2)}`,X(ss)+10,Y(ab[ki])-8,C.amber,13)}
+  const si=SIG.indexOf(Math.round(s*100)/100);
+  $('dRo').textContent=tr(`บล็อบรัศมี r = ${rad} px → σ* = ${ss.toFixed(2)} (|DoG| = ${fx(ab[ki],4)})   σ*/r = ${fx(ss/rad,3)}\nที่ σ = ${s.toFixed(2)}: DoG ที่จุดศูนย์กลาง = L(${fx(K*s,2)}) − L(${s.toFixed(2)}) = ${fx(cu[si],4)} (ติดลบ เพราะบล็อบสว่างบนพื้นดำ)\nตัวอย่างในเอกสารบรรยาย: r = 4 / 6 / 8 → σ* = 2.25 / 3.50 / 4.50 — บล็อบใหญ่ขึ้นสองเท่า σ* ใหญ่ขึ้นสองเท่า`,
+   `Blob radius r = ${rad} px → σ* = ${ss.toFixed(2)} (|DoG| = ${fx(ab[ki],4)})   σ*/r = ${fx(ss/rad,3)}\nAt σ = ${s.toFixed(2)}: DoG at the center = L(${fx(K*s,2)}) − L(${s.toFixed(2)}) = ${fx(cu[si],4)} (negative, because the blob is bright on black)\nSlide example: r = 4 / 6 / 8 → σ* = 2.25 / 3.50 / 4.50 — a blob twice as large has a σ* twice as large`)}
+ $('dR').oninput=()=>{unpick('data-dr');draw()};$('dS').oninput=draw;seg([...document.querySelectorAll('[data-dr]')],'dr',r=>{$('dR').value=r;const cu=curve(+r).map(Math.abs);$('dS').value=SIG[cu.indexOf(Math.max(...cu))];draw()});onResize($('dA'),draw);}
+
+/* ---------- SIFT cell ---------- */
+{const BASE=[[10,20,60,110],[20,60,110,120],[60,110,120,60],[110,120,60,20]];let P=BASE.map(r=>[...r]),ops=[],sat=false;
+ function grad(P){const g=(y,x)=>P[Math.max(0,Math.min(3,y))][Math.max(0,Math.min(3,x))],out=[];for(let y=0;y<4;y++)for(let x=0;x<4;x++){const gx=(g(y,x+1)-g(y,x-1))/2,gy=(g(y+1,x)-g(y-1,x))/2,m=Math.hypot(gx,gy),th=((Math.atan2(gy,gx)*180/Math.PI)%360+360)%360;out.push({x,y,gx,gy,m,th,bin:Math.floor(th/45)%8})}return out}
+ const hist=G=>{const h=Array(8).fill(0);G.forEach(p=>h[p.bin]+=p.m);return h},unit=h=>{const n=Math.hypot(...h);return h.map(v=>n?v/n:0)};
+ function draw(){const G=grad(P),h=hist(G),u=unit(h),u0=unit(hist(grad(BASE))),same=u.every((v,i)=>Math.abs(v-u0[i])<1e-9),n=Math.hypot(...h),mx=Math.max(...G.map(p=>p.m))||1;
+  {const{c,w,h:hh}=fit($('sA')),s=Math.min(w,hh)/4;for(let y=0;y<4;y++)for(let x=0;x<4;x++){grayCell(c,x*s+1,y*s+1,s-2,s-2,P[y][x]);text(c,String(P[y][x]),x*s+8,y*s+18,P[y][x]>128?'#000':'#fff',13)}
+   G.forEach(p=>{const cx=p.x*s+s/2,cy=p.y*s+s/2,L=.42*s*p.m/mx,ex=cx+L*Math.cos(p.th*Math.PI/180),ey=cy+L*Math.sin(p.th*Math.PI/180);if(p.m<1e-9)return;
+    for(const[col,wd]of[['#000',5],[C.beam,2.5]]){c.save();c.strokeStyle=col;c.lineWidth=wd;c.lineCap='round';c.beginPath();c.moveTo(cx,cy);c.lineTo(ex,ey);const a=p.th*Math.PI/180;c.moveTo(ex,ey);c.lineTo(ex-7*Math.cos(a-.5),ey-7*Math.sin(a-.5));c.moveTo(ex,ey);c.lineTo(ex-7*Math.cos(a+.5),ey-7*Math.sin(a+.5));c.stroke();c.restore()}});
+   hrect(c,s+2,s+2,s-4,s-4,C.pivot,3)}
+  {const{c,w,h:hh}=fit($('sB')),L=44,R=w-10,T=22,B=hh-34,my=Math.max(...h,1)*1.1,bw=(R-L)/8;axes(c,L,R,T,B);
+   h.forEach((v,i)=>{c.fillStyle=C.beam;c.fillRect(L+i*bw+4,B-(B-T)*v/my,bw-8,(B-T)*v/my);text(c,fx(u[i],3),L+i*bw+bw/2,B-(B-T)*v/my-6,C.amber,11,'center');text(c,`${i*45}°`,L+i*bw+bw/2,B+16,C.txt,11,'center')});
+   text(c,fx(my/1.1,1),L-4,T+12,C.txt,11,'right');text(c,tr('ช่อง (เริ่มที่มุม)','bin (start angle)'),R,hh-4,C.hot,12,'right')}
+  const p=G[5];
+  $('sRo').textContent=tr(`พิกเซลแถว 1 คอลัมน์ 1 (เริ่มนับจาก 0, ค่า ${P[1][1]}): gx = (${P[1][2]} − ${P[1][0]})/2 = ${fx(p.gx,1)}  gy = (${P[2][1]} − ${P[0][1]})/2 = ${fx(p.gy,1)}  m = ${fx(p.m,1)}  θ = ${fx(p.th,1)}° → ช่อง ${p.bin}\nฮิสโทแกรม 8 ช่อง = [${h.map(v=>fx(v,1)).join(', ')}]   ‖h‖ = ${fx(n,2)}\nh/‖h‖ = [${u.map(v=>fx(v,3)).join(', ')}]\nเทียบกับเวกเตอร์หนึ่งหน่วยของเซลล์เดิม: ${same?'เท่ากันทุกช่อง':'ต่างกัน'}${sat?' (บางพิกเซลอิ่มตัวที่ 255 เกรเดียนต์จึงผิดเพี้ยน)':''}${ops.length?'   (การดำเนินการ: '+ops.join(' → ')+')':''}\nหมายเหตุ: SIFT จริงถ่วงน้ำหนักด้วยหน้าต่างเกาส์เซียนและกระจายค่าไปยังช่องและเซลล์ข้างเคียง ฮิสโทแกรมของภาพจริงในเอกสารบรรยายจึงต่างจากห้องทดลองนี้`,
+   `Pixel at row 1, column 1 (0-based, value ${P[1][1]}): gx = (${P[1][2]} − ${P[1][0]})/2 = ${fx(p.gx,1)}  gy = (${P[2][1]} − ${P[0][1]})/2 = ${fx(p.gy,1)}  m = ${fx(p.m,1)}  θ = ${fx(p.th,1)}° → bin ${p.bin}\n8-bin histogram = [${h.map(v=>fx(v,1)).join(', ')}]   ‖h‖ = ${fx(n,2)}\nh/‖h‖ = [${u.map(v=>fx(v,3)).join(', ')}]\nCompared with the unit vector of the original cell: ${same?'identical in every bin':'different'}${sat?' (some pixels saturated at 255, which distorts the gradients)':''}${ops.length?'   (operations: '+ops.join(' → ')+')':''}\nNote: real SIFT weights by a Gaussian window and spreads values to neighboring bins and cells, so the real-image histogram in the slides differs from this lab`)}
+ const clamp=v=>{if(v>255)sat=true;return Math.min(255,v)};
+ $('sC2').onclick=()=>{P=P.map(r=>r.map(v=>clamp(v*2)));ops.push('×2');draw()};$('sB50').onclick=()=>{P=P.map(r=>r.map(v=>clamp(v+50)));ops.push('+50');draw()};
+ $('sRot').onclick=()=>{P=P[0].map((_,x)=>P.map(r=>r[x]).reverse());ops.push('90°');draw()};$('sReset').onclick=()=>{P=BASE.map(r=>[...r]);ops=[];sat=false;draw()};onResize($('sA'),draw);}
+
+/* ---------- FAST + Hamming ---------- */
+{const OFF=[[0,-3],[1,-3],[2,-2],[3,-1],[3,0],[3,1],[2,2],[1,3],[0,3],[-1,3],[-2,2],[-3,1],[-3,0],[-3,-1],[-2,-2],[-1,-3]],IP=30;
+ const FP={ex:()=>OFF.map((_,i)=>i<11?60:30),edge:()=>OFF.map((_,i)=>i===0||i===8?30:i<8?60:5),noise:()=>[60,5,60,30,60,5,60,60,30,5,60,30,5,60,30,5]};let V=FP.ex();
+ function runs(cls){let best={len:0,st:0,k:0};for(const k of[1,-1]){for(let s=0;s<16;s++){let l=0;while(l<16&&cls[(s+l)%16]===k)l++;if(l>best.len)best={len:l,st:s,k}}}return best}
+ function draw(){const t=+$('fT').value,N=+$('fN').value;$('fTV').textContent=t;const cls=V.map(v=>v>IP+t?1:v<IP-t?-1:0),b=runs(cls),corner=b.len>=N;
+  const{c,w,h}=fit($('fA')),s=Math.min(w,h)/7,inRun=i=>b.len&&((i-b.st+16)%16)<b.len;
+  for(let y=0;y<7;y++)for(let x=0;x<7;x++){c.fillStyle='#2a2a2a';c.fillRect(x*s+1,y*s+1,s-2,s-2)}
+  grayCell(c,3*s+1,3*s+1,s-2,s-2,IP/60*242);text(c,'p',3*s+s/2,3*s+s/2+5,'#fff',14,'center');
+  OFF.forEach(([dx,dy],i)=>{const x=(3+dx)*s,y=(3+dy)*s;grayCell(c,x+1,y+1,s-2,s-2,V[i]/60*242);const fg=V[i]>35?'#000':'#fff';text(c,String(i+1),x+5,y+14,fg,11);text(c,cls[i]>0?'+':cls[i]<0?'−':'·',x+s/2,y+s/2+8,fg,18,'center');if(inRun(i))hrect(c,x+3,y+3,s-6,s-6,C.pivot,2.5)});
+  const q=[0,4,8,12].map(i=>cls[i]),nb=q.filter(v=>v>0).length,nd=q.filter(v=>v<0).length,need=3,pr=[0,1,2,3,4,5,6,7].map(i=>[cls[i],cls[i+8]]),pb=pr.filter(([a,b])=>a>0||b>0).length,pd=pr.filter(([a,b])=>a<0||b<0).length,qp=N===9?(pb===8||pd===8):Math.max(nb,nd)>=need;
+  $('fRo').textContent=tr(`Iₚ = ${IP}, t = ${t}: สว่างกว่าเมื่อ I > ${IP+t} · มืดกว่าเมื่อ I < ${IP-t}\nส่วนโค้งที่ยาวที่สุด: ${b.len?(b.k>0?'สว่างกว่า':'มืดกว่า'):'—'} ${b.len} จุดติดกัน (ต้องการ N = ${N})\n→ ${corner?'มุม (Corner)':'ไม่ใช่มุม'}\n${N===9?`การทดสอบแบบเร็วของ FAST-9-16 (OpenCV): คู่พิกเซลตรงข้ามกัน 8 คู่ (1 กับ 9, 2 กับ 10, …)\nคู่ที่มีจุดสว่างกว่า ${pb} คู่ · คู่ที่มีจุดมืดกว่า ${pd} คู่ (ส่วนโค้ง 9 จุดครอบคลุมทุกคู่)`:`การทดสอบแบบเร็วของ FAST-12: พิกเซล 1, 5, 9, 13 สว่างกว่า ${nb} จุด มืดกว่า ${nd} จุด (ส่วนโค้ง 12 จุดครอบคลุมอย่างน้อย 3 จุด)`}\n→ ${qp?'ผ่านไปตรวจครบทั้งวงแหวน':'ตัดทิ้งทันที'}`,
+   `Iₚ = ${IP}, t = ${t}: brighter when I > ${IP+t} · darker when I < ${IP-t}\nLongest arc: ${b.len?(b.k>0?'brighter':'darker'):'—'} ${b.len} contiguous pixels (N = ${N} required)\n→ ${corner?'corner':'not a corner'}\n${N===9?`FAST-9-16 quick test (OpenCV): 8 pairs of opposite pixels (1 and 9, 2 and 10, …)\npairs with a brighter pixel: ${pb} · pairs with a darker pixel: ${pd} (a 9-pixel arc covers every pair)`:`FAST-12 quick test: pixels 1, 5, 9, 13 have ${nb} brighter and ${nd} darker (a 12-pixel arc covers at least 3)`}\n→ ${qp?'proceed to the full ring test':'rejected immediately'}`)}
+ $('fA').addEventListener('click',e=>{const r=$('fA').getBoundingClientRect(),s=Math.min(r.width,r.height)/7,x=Math.floor((e.clientX-r.left)/s)-3,y=Math.floor((e.clientY-r.top)/s)-3,i=OFF.findIndex(([a,b])=>a===x&&b===y);if(i>=0){V[i]=V[i]===5?30:V[i]===30?60:5;unpick('data-fp');draw()}});
+ seg([...document.querySelectorAll('[data-fp]')],'fp',k=>{V=FP[k]();draw()});document.querySelector('[data-fp=ex]').classList.add('on');$('fT').oninput=draw;$('fN').onchange=draw;onResize($('fA'),draw);
+ const HB=[[127,128],[0,1],[178,150],[0b11001010,0b01001110]];let A=127,Bv=128;
+ function bits(){const x=A^Bv,ham=[...x.toString(2)].filter(d=>d==='1').length;
+  for(const[id,v,set]of[['bA',A,n=>A=n],['bB',Bv,n=>Bv=n]]){const el=$(id);el.innerHTML='';for(let i=7;i>=0;i--){const bt=document.createElement('button'),on=(v>>i)&1;bt.textContent=on;bt.className=(on?'one':'')+((x>>i)&1?' bad':'');bt.setAttribute('aria-label',tr(`บิตที่ ${i} ของ ${id==='bA'?'a':'b'}`,`bit ${i} of ${id==='bA'?'a':'b'}`));bt.onclick=()=>{set(v^(1<<i));unpick('data-hb');bits()};el.appendChild(bt)}}
+  const b8=n=>n.toString(2).padStart(8,'0');$('bRo').textContent=tr(`a = ${A} (${b8(A)})   b = ${Bv} (${b8(Bv)})\na XOR b = ${b8(x)} → ระยะแฮมมิง = ${ham}\nระยะแบบยุคลิดของไบต์ |a − b| = ${Math.abs(A-Bv)}`,`a = ${A} (${b8(A)})   b = ${Bv} (${b8(Bv)})\na XOR b = ${b8(x)} → Hamming distance = ${ham}\nEuclidean distance of the bytes |a − b| = ${Math.abs(A-Bv)}`)}
+ seg([...document.querySelectorAll('[data-hb]')],'hb',k=>{[A,Bv]=HB[+k];bits()});document.querySelector('[data-hb="0"]').classList.add('on');bits();redraws.push(bits);}
+
+/* ---------- SURF: integral image ---------- */
+{const I=[[3,1,4,1,5,2],[2,6,5,3,5,1],[4,7,9,8,2,3],[1,8,9,7,3,2],[2,3,6,4,1,5],[5,1,2,3,4,2]],N=6,S=Array.from({length:7},()=>Array(7).fill(0));for(let y=0;y<N;y++)for(let x=0;x<N;x++)S[y+1][x+1]=I[y][x]+S[y][x+1]+S[y+1][x]-S[y][x];
+ let r=[2,1,4,4],first=null;/* y0,x0,y1,x1 inclusive */
+ function draw(){const[y0,x0,y1,x1]=r;
+  {const{c,w}=fit($('iA')),s=w/N;I.forEach((row,y)=>row.forEach((v,x)=>{grayCell(c,x*s+1,y*s+1,s-2,s-2,v/9*242);text(c,String(v),x*s+s/2,y*s+s/2+5,v>4?'#000':'#fff',15,'center')}));if(first)hrect(c,first[1]*s+3,first[0]*s+3,s-6,s-6,C.amber,3);else hrect(c,x0*s+2,y0*s+2,(x1-x0+1)*s-4,(y1-y0+1)*s-4,C.pivot,3)}
+  {const{c,w}=fit($('iB')),s=w/7,mx=S[6][6];S.forEach((row,y)=>row.forEach((v,x)=>{grayCell(c,x*s+1,y*s+1,s-2,s-2,v/mx*242);text(c,String(v),x*s+s/2,y*s+s/2+7,v/mx>.5?'#000':'#fff',13,'center')}));
+   [['A',y0,x0],['B',y0,x1+1],['C',y1+1,x0],['D',y1+1,x1+1]].forEach(([n,y,x])=>{hrect(c,x*s+3,y*s+3,s-6,s-6,C.amber,3);text(c,n,x*s+8,y*s+17,S[y][x]/mx>.5?'#000':'#fff',12)})}
+  const A=S[y0][x0],B=S[y0][x1+1],Cc=S[y1+1][x0],D=S[y1+1][x1+1];let d=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)d+=I[y][x];const n=(y1-y0+1)*(x1-x0+1);
+  $('iRo').textContent=tr(`สี่เหลี่ยม ${y1-y0+1} × ${x1-x0+1}: D − B − C + A = ${D} − ${B} − ${Cc} + ${A} = ${D-B-Cc+A}\nบวกพิกเซลโดยตรง = ${d} (อ่านค่า ${n} ครั้ง) · ใช้ภาพอินทิกรัลอ่านค่า 4 ครั้งเสมอ`,`${y1-y0+1} × ${x1-x0+1} box: D − B − C + A = ${D} − ${B} − ${Cc} + ${A} = ${D-B-Cc+A}\nDirect pixel sum = ${d} (${n} reads) · the integral image always takes 4 reads`)}
+ $('iA').addEventListener('click',e=>{const b=$('iA').getBoundingClientRect(),s=b.width/N,p=[Math.min(5,Math.max(0,Math.floor((e.clientY-b.top)/s))),Math.min(5,Math.max(0,Math.floor((e.clientX-b.left)/s)))];if(!first)first=p;else{r=[Math.min(first[0],p[0]),Math.min(first[1],p[1]),Math.max(first[0],p[0]),Math.max(first[1],p[1])];first=null}draw()});
+ for(const[id,v]of[['iS',[2,1,3,2]],['iM',[2,1,4,4]],['iL',[0,0,5,5]]])$(id).onclick=()=>{first=null;r=v;draw()};onResize($('iA'),draw);}
+
+/* ---------- steered BRIEF ---------- */
+{const RR=15,W=31,r=rng(12),BL=Array.from({length:14},()=>[(r()-.5)*26,(r()-.5)*26,2.5+3*r(),(r()-.45)*150]),PR=[];
+ while(PR.length<256){const p=[gauss(r)*6.2,gauss(r)*6.2],q=[gauss(r)*6.2,gauss(r)*6.2];if(Math.hypot(...p)<14&&Math.hypot(...q)<14)PR.push([p,q])}
+ const f=(x,y)=>{let v=105+2.2*x+1.1*y;for(const[a,b,s,k]of BL)v+=k*Math.exp(-((x-a)**2+(y-b)**2)/(2*s*s));return Math.max(0,Math.min(255,Math.round(v)))};
+ const patch=d=>{const t=d*Math.PI/180,c=Math.cos(t),s=Math.sin(t),a=[];for(let y=-RR;y<=RR;y++)for(let x=-RR;x<=RR;x++)a.push(f(c*x+s*y,-s*x+c*y));return a};
+ const ori=P=>{let mx=0,my=0;for(let y=-RR;y<=RR;y++)for(let x=-RR;x<=RR;x++)if(x*x+y*y<=RR*RR){const v=P[(y+RR)*W+x+RR];mx+=x*v;my+=y*v}return Math.atan2(my,mx)};
+ const rot=([x,y],t)=>[Math.cos(t)*x-Math.sin(t)*y,Math.sin(t)*x+Math.cos(t)*y],at=(P,[x,y])=>P[(Math.round(y)+RR)*W+Math.round(x)+RR];
+ const bits=(P,t)=>PR.map(([p,q])=>at(P,rot(p,t))<at(P,rot(q,t))?1:0),ham=(a,b)=>a.reduce((s,v,i)=>s+(v!==b[i]?1:0),0);
+ const P0=patch(0),t0=ori(P0),F0=bits(P0,0),S0=bits(P0,t0),ev=d=>{const P=patch(d),t=ori(P);return{P,t,fix:ham(F0,bits(P,0)),st:ham(S0,bits(P,t))}},AN=[];for(let d=0;d<=180;d+=5)AN.push(ev(d));
+ function draw(){const d=+$('brA').value,E=AN[d/5];$('brAV').textContent=d+'°';
+  {const{c,w,h}=fit($('brP')),s=Math.min(w/2-4,h);[[P0,t0,0],[E.P,E.t,w-s]].forEach(([P,t,x0])=>{imgDraw(c,P,W,W,x0,0,s,s,v=>[v,v,v]);const X=x=>x0+(x+RR+.5)*s/W,Y=y=>(y+RR+.5)*s/W;
+    const ln=(a,b,col,wd)=>{for(const[k,u]of[['#000',wd+2.5],[col,wd]]){c.save();c.strokeStyle=k;c.lineWidth=u;c.beginPath();c.moveTo(X(a[0]),Y(a[1]));c.lineTo(X(b[0]),Y(b[1]));c.stroke();c.restore()}};
+    PR.slice(0,8).forEach(([p,q])=>ln(rot(p,t),rot(q,t),C.beam,1.6));ln([0,0],[12*Math.cos(t),12*Math.sin(t)],C.amber,3)})}
+  {const{c,w,h}=fit($('brC')),L=36,R=w-10,T=12,B=h-30,my=Math.max(...AN.map(e=>e.fix))*1.1,X=v=>L+(R-L)*v/180,Y=v=>B-(B-T)*v/my;axes(c,L,R,T,B);for(let v=0;v<=180;v+=45)text(c,v+'°',X(v),B+16,C.txt,11,'center');for(let v=0;v<my;v+=40)text(c,String(v),L-5,Y(v)+4,C.txt,11,'right');
+   for(const[k,col]of[['fix',C.amber],['st',C.beam]])stroke(c,c=>AN.forEach((e,i)=>i?c.lineTo(X(i*5),Y(e[k])):c.moveTo(X(0),Y(e[k]))),col,1.8);c.save();c.strokeStyle=C.pivot;c.lineWidth=2;c.beginPath();c.moveTo(X(d),T);c.lineTo(X(d),B);c.stroke();c.restore()}
+  const g=v=>fx(v*180/Math.PI,1)+'°',dt=((E.t-t0)*180/Math.PI+720.01)%360-.01;
+  $('brRo').textContent=tr(`หมุน ${d}°: θ เดิม = ${g(t0)} → θ ใหม่ = ${g(E.t)} (เปลี่ยน ${fx(dt,1)}°)\nBRIEF ตำแหน่งคงที่: ต่างกัน ${E.fix} จาก 256 บิต\nBRIEF ที่หมุนตามทิศทาง: ต่างกัน ${E.st} จาก 256 บิต${E.st?' (เกิดจากการปัดตำแหน่งเป็นพิกเซลและการชักตัวอย่างใหม่)':''}`,`Rotated ${d}°: original θ = ${g(t0)} → new θ = ${g(E.t)} (changed by ${fx(dt,1)}°)\nFixed BRIEF: ${E.fix} of 256 bits differ\nSteered BRIEF: ${E.st} of 256 bits differ${E.st?' (from rounding positions to pixels and resampling)':''}`)}
+ $('brA').oninput=draw;onResize($('brP'),draw);}
+
+/* ---------- Part 2: five-pair ratio test ---------- */
+{const F=[['m1',42,310],['m2',90,105],['m3',100,410],['m4',63,80],['m5',151,900]];let shown=false;
+ function render(){const t=+$('r5T').value;$('r5TV').textContent=t.toFixed(2);let h=`<tr><th>${tr('คู่','Pair')}</th><th>d₁</th><th>d₂</th><th>d₁/d₂</th><th>${tr('ผลตัดสิน','Decision')}</th></tr>`;
+  F.forEach(([n,a,b])=>{const r=a/b,k=r<t;h+=`<tr><td>${n}</td><td>${a}</td><td>${b}</td><td>${shown?fx(r,3):'?'}</td><td style="color:${shown?(k?'var(--ok)':'var(--pro)'):'inherit'};font-weight:600">${shown?(k?tr('เก็บ','keep'):tr('ตัดทิ้ง','reject')):'?'}</td></tr>`});$('r5Tab').innerHTML=h;
+  const kept=F.filter(([,a,b])=>a/b<t).map(x=>x[0]);$('r5Ro').textContent=shown?tr(`τ = ${t.toFixed(2)}: เก็บ ${kept.length} คู่ (${kept.join(', ')||'—'})\nm3 มี d₁ = 100 มากกว่า m2 (d₁ = 90) แต่ผ่าน เพราะชนะคู่อันดับรอง (410) อย่างชัดเจน`,`τ = ${t.toFixed(2)}: ${kept.length} pairs kept (${kept.join(', ')||'—'})\nm3 has d₁ = 100, larger than m2 (d₁ = 90), but passes because it beats its runner-up (410) clearly`):tr('กด "แสดงผลตัดสิน" หรือเลือกคำตอบที่ทายก่อน','Press "Show decisions" or choose your prediction first')}
+ $('r5T').oninput=render;$('r5Show').onclick=()=>{shown=true;render()};redraws.push(render);render();
+ predict('r5Pred','1','ถูกต้อง: m3 = 0.244 < 0.75 ส่วน m2 = 0.857 > 0.75','Correct: m3 = 0.244 < 0.75 while m2 = 0.857 > 0.75','ยังไม่ถูก — คำนวณ d₁/d₂ ของทั้งสองคู่','Not quite — compute d₁/d₂ for both pairs',()=>{shown=true;render()});}
+
+/* ---------- ratio-test simulation (8-D descriptors) ---------- */
+{let seed=3,S;const D=8;function gen(){const r=rng(seed),nz=+$('rN').value*.32,vec=k=>Array.from({length:D},()=>gauss(r)*k),add=(a,b)=>a.map((v,i)=>v+b[i]),B=[],Q=[];
+  for(let i=0;i<50;i++){B.push(vec(1));Q.push({v:add(B[i],vec(nz*(.4+1.2*r()))),t:i,k:0})}
+  for(let g=0;g<3;g++){const base=vec(1);for(let k=0;k<6;k++){B.push(add(base,vec(.03)));if(k<4)Q.push({v:add(base,vec(nz*.8)),t:B.length-1,k:2})}}
+  for(let i=0;i<40;i++)B.push(vec(1));for(let i=0;i<30;i++)Q.push({v:vec(1),t:-1,k:1});
+  Q.forEach(q=>{const d=B.map((b,i)=>[Math.hypot(...b.map((v,k)=>v-q.v[k])),i]).sort((a,b)=>a[0]-b[0]);q.d1=d[0][0];q.d2=d[1][0];q.ok=d[0][1]===q.t;q.ratio=q.d1/q.d2});S={B,Q,sel:0,mx:Math.max(...Q.map(q=>q.d2))*1.05}}
+ const geo=(w,h)=>{const L=40,R=w-10,T=12,B=h-34;return{L,R,T,B,X:v=>L+(R-L)*v/S.mx,Y:v=>B-(B-T)*v/S.mx}};
+ function draw(){const t=+$('rT').value;$('rTV').textContent=t.toFixed(2);$('rNV').textContent=(+$('rN').value).toFixed(1);const{Q}=S,q0=Q[S.sel];
+  {const{c,w,h}=fit($('rA')),{L,R,T,B,X,Y}=geo(w,h);axes(c,L,R,T,B);c.save();c.fillStyle=ca('sec',.28);c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(S.mx),Y(t*S.mx));c.lineTo(X(S.mx),Y(0));c.fill();c.restore();
+   stroke(c,c=>{c.moveTo(X(0),Y(0));c.lineTo(X(S.mx),Y(t*S.mx))},C.pivot,1.8);c.save();c.strokeStyle=ca('ink',.4);c.setLineDash([4,4]);c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(S.mx),Y(S.mx));c.stroke();c.restore();
+   for(let v=1;v<S.mx;v++){text(c,String(v),X(v),B+15,C.txt,11,'center');text(c,String(v),L-6,Y(v)+4,C.txt,11,'right')}text(c,'d₂',R,h-3,C.hot,13,'right');text(c,'d₁',6,T+8,C.hot,13);text(c,tr('ผ่าน','keep'),R-8,B-10,C.hot,13,'right');
+   Q.forEach((q,i)=>{const x=X(q.d2),y=Y(q.d1),p=q.ratio<t,col=q.ok?C.beam:C.amber;c.save();c.globalAlpha=p?1:.38;c.strokeStyle=c.fillStyle=col;c.lineWidth=2;if(q.k===0){c.beginPath();c.arc(x,y,3.6,0,7);c.fill()}else if(q.k===1){c.beginPath();c.moveTo(x-4,y-4);c.lineTo(x+4,y+4);c.moveTo(x+4,y-4);c.lineTo(x-4,y+4);c.stroke()}else c.fillRect(x-3.6,y-3.6,7.2,7.2);c.restore()});ring(c,X(q0.d2),Y(q0.d1),8)}
+  {const{c,w,h}=fit($('rB')),L=40,R=w-10,T=12,B2=h-32,ts=[];for(let v=.3;v<=1.0001;v+=.01)ts.push(v);const cnt=ts.map(v=>[Q.filter(q=>q.ratio<v&&q.ok).length,Q.filter(q=>q.ratio<v&&!q.ok).length]),my=Math.max(...cnt.flat(),1)*1.05,X=v=>L+(R-L)*(v-.3)/.7,Y=v=>B2-(B2-T)*v/my;axes(c,L,R,T,B2);
+   for(let v=.3;v<=1.001;v+=.1)text(c,v.toFixed(1),X(v),B2+16,C.txt,11,'center');for(let v=0;v<my;v+=20)text(c,String(v),L-5,Y(v)+4,C.txt,11,'right');text(c,'τ',R,h-3,C.hot,13,'right');
+   for(const[k,col]of[[0,C.beam],[1,C.amber]])stroke(c,c=>{ts.forEach((v,i)=>i?c.lineTo(X(v),Y(cnt[i][k])):c.moveTo(X(v),Y(cnt[i][k])))},col,1.8);
+   c.save();c.strokeStyle=C.pivot;c.lineWidth=2;c.beginPath();c.moveTo(X(t),T);c.lineTo(X(t),B2);c.stroke();c.restore()}
+  const nc=Q.filter(q=>q.ok).length,nw=Q.length-nc,pc=Q.filter(q=>q.ok&&q.ratio<t).length,pw=Q.filter(q=>!q.ok&&q.ratio<t).length,rep=Q.filter(q=>q.k===2),rp=rep.filter(q=>q.ratio<t).length,pct=(a,b)=>b?Math.round(100*a/b):0;
+  $('rRo').textContent=tr(`จุดค้นหา ${Q.length} จุด · เพื่อนบ้านใกล้ที่สุดตอบถูก ${nc} จุด ผิด ${nw} จุด\nτ = ${t.toFixed(2)}: เก็บคู่ถูก ${pc} จาก ${nc} (${pct(pc,nc)}%) · ตัดคู่ผิด ${nw-pw} จาก ${nw} (${pct(nw-pw,nw)}%) · ลายซ้ำผ่าน ${rp} จาก ${rep.length}\nจุดที่เลือก: d₁ = ${fx(q0.d1)}, d₂ = ${fx(q0.d2)}, d₁/d₂ = ${fx(q0.ratio,3)} → ${q0.ratio<t?'เก็บ':'ตัดทิ้ง'} (${[q0.ok?'คู่จริง':'NN ลำดับ 1 ไม่ใช่คู่จริง','ไม่มีคู่จริง','ลายซ้ำ'][q0.k]})`,
+   `${Q.length} queries · the nearest neighbor is correct for ${nc} and wrong for ${nw}\nτ = ${t.toFixed(2)}: ${pc} of ${nc} correct pairs kept (${pct(pc,nc)}%) · ${nw-pw} of ${nw} wrong pairs rejected (${pct(nw-pw,nw)}%) · repeated pattern: ${rp} of ${rep.length} pass\nSelected query: d₁ = ${fx(q0.d1)}, d₂ = ${fx(q0.d2)}, d₁/d₂ = ${fx(q0.ratio,3)} → ${q0.ratio<t?'keep':'reject'} (${[q0.ok?'true match':'NN 1 is not the true match','no true match','repeated pattern'][q0.k]})`)}
+ $('rA').addEventListener('click',e=>{const r=$('rA').getBoundingClientRect(),{X,Y}=geo(r.width,r.height),x=e.clientX-r.left,y=e.clientY-r.top;let bd=1e9;S.Q.forEach((q,i)=>{const d=Math.hypot(X(q.d2)-x,Y(q.d1)-y);if(d<bd){bd=d;S.sel=i}});draw()});
+ $('rT').oninput=draw;$('rN').oninput=()=>{gen();draw()};$('rNew').onclick=()=>{seed++;gen();draw()};gen();onResize($('rA'),draw);}
+
+/* ---------- Part 3: hierarchy ---------- */
+{const DEF={tr:{tx:.6,ty:.3},eu:{th:24.8,tx:.4,ty:.2},si:{s:1.4,th:24.9,tx:.3,ty:.1},af:{a:1.2,b:.5,c:.1,d:.9,tx:.2,ty:.2},pr:{a:1.1,b:.2,c:.05,d:1.0,tx:.2,ty:.2,g:.35,h:.25}};
+ const RG={tx:[-1,1,.05],ty:[-1,1,.05],th:[-180,180,.1],s:[.3,2,.01],a:[.3,2,.05],b:[-1,1,.05],c:[-1,1,.05],d:[.3,2,.05],g:[-.6,.6,.05],h:[-.6,.6,.05]};
+ const NAMES={tx:'tₓ',ty:'tᵧ',th:'θ (°)',s:'s',a:'a₁₁',b:'a₁₂',c:'a₂₁',d:'a₂₂',g:'h₇',h:'h₈'};let type='pr',par={};
+ function Hm(){const p=par;if(type==='tr')return[[1,0,p.tx],[0,1,p.ty],[0,0,1]];if(type==='eu'||type==='si'){const s=type==='si'?p.s:1,t=p.th*Math.PI/180;return[[s*Math.cos(t),-s*Math.sin(t),p.tx],[s*Math.sin(t),s*Math.cos(t),p.ty],[0,0,1]]}
+  return[[p.a,p.b,p.tx],[p.c,p.d,p.ty],[type==='pr'?p.g:0,type==='pr'?p.h:0,1]]}
+ function build(){par={...DEF[type]};$('tCtl').innerHTML=Object.keys(par).map(k=>`<label>${NAMES[k]} <input type="range" data-k="${k}" min="${RG[k][0]}" max="${RG[k][1]}" step="${RG[k][2]}" value="${par[k]}"><span class="mono" data-v="${k}"></span></label>`).join('');
+  $('tCtl').querySelectorAll('input').forEach(i=>i.oninput=()=>{par[i.dataset.k]=+i.value;draw()});draw()}
+ function draw(){const H=Hm();$('tCtl').querySelectorAll('[data-v]').forEach(s=>s.textContent=(+par[s.dataset.v]).toFixed(2));
+  const sq=[[0,0],[1,0],[1,1],[0,1]],q=sq.map(([x,y])=>hmap(H,x,y)),cen=hmap(H,.5,.5),avg=[q.reduce((s,p)=>s+p[0],0)/4,q.reduce((s,p)=>s+p[1],0)/4];
+  const{c,w,h}=fit($('tA')),lo=-.6,hi=2.4,X=v=>w*(v-lo)/(hi-lo),Y=v=>h-h*(v-lo)/(hi-lo);for(let v=-0.5;v<=2.4;v+=.5){dotted(c,X(v),0,X(v),h);dotted(c,0,Y(v),w,Y(v))}
+  c.save();c.strokeStyle=ca('ink',.55);c.setLineDash([5,4]);c.lineWidth=1.5;c.beginPath();sq.forEach(([x,y],i)=>i?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));c.closePath();c.stroke();c.restore();
+  c.save();c.fillStyle=ca('field',.16);c.beginPath();q.forEach(([x,y],i)=>i?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));c.closePath();c.fill();c.restore();stroke(c,c=>{q.forEach(([x,y],i)=>i?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));c.closePath()},C.beam,2);
+  q.forEach(([x,y],i)=>text(c,String(i+1),X(x)+5,Y(y)-5,C.hot,12));dot(c,X(cen[0]),Y(cen[1]),4.5,C.amber);c.save();c.strokeStyle=C.hot;c.lineWidth=1.5;const ax=X(avg[0]),ay=Y(avg[1]);c.beginPath();c.moveTo(ax-5,ay-5);c.lineTo(ax+5,ay+5);c.moveTo(ax+5,ay-5);c.lineTo(ax-5,ay+5);c.stroke();c.restore();
+  const hz=q.some(p=>p[2]<=1e-9);const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),L4=[0,1,2,3].map(i=>len(q[i],q[(i+1)%4])),ang=i=>{const a=q[(i+3)%4],b=q[i],cc=q[(i+1)%4],v1=[a[0]-b[0],a[1]-b[1]],v2=[cc[0]-b[0],cc[1]-b[1]];return Math.acos((v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)))*180/Math.PI};
+  const cr=(i,j)=>{const u=[q[(i+1)%4][0]-q[i][0],q[(i+1)%4][1]-q[i][1]],v=[q[(j+1)%4][0]-q[j][0],q[(j+1)%4][1]-q[j][1]];return Math.abs(u[0]*v[1]-u[1]*v[0])/(Math.hypot(...u)*Math.hypot(...v))};
+  const ok=b=>b?'✓':'✗',lenOK=L4.every(l=>Math.abs(l-1)<1e-3),angOK=[0,1,2,3].every(i=>Math.abs(ang(i)-90)<.05),ratioOK=Math.abs(L4[0]/L4[1]-1)<1e-3&&angOK,parOK=cr(0,2)<1e-4&&cr(1,3)<1e-4,midOK=len(cen,avg)<1e-4;
+  const dof={tr:2,eu:3,si:4,af:6,pr:8}[type],row=r=>'['+r.map(v=>fx(v,3).padStart(7)).join(' ')+' ]';
+  $('tRo').textContent=tr(`H = ${row(H[0])}\n    ${row(H[1])}\n    ${row(H[2])}\nDOF = ${dof} · ต้องใช้คู่จุดอย่างน้อย ${Math.ceil(dof/2)} คู่\n${ok(lenOK)} ความยาวด้านคงเดิม   ${ok(angOK)} มุมฉากคงเดิม   ${ok(ratioOK)} รูปร่างคงเดิม (สัดส่วนและมุม)\n${ok(parOK)} ด้านตรงข้ามยังขนานกัน   ✓ เส้นตรงยังเป็นเส้นตรง\n${ok(midOK)} จุดกึ่งกลางอยู่ที่ค่าเฉลี่ยของมุม: H(0.5, 0.5) = (${fx(cen[0],3)}, ${fx(cen[1],3)}) เทียบกับ (${fx(avg[0],3)}, ${fx(avg[1],3)})${hz?'\n⚠️ w′ ≤ 0 ที่บางมุม: เส้นขอบฟ้าตัดผ่านสี่เหลี่ยม รูปที่แสดงจึงไม่ใช่มุมมองที่กล้องจริงถ่ายได้':''}`,
+   `H = ${row(H[0])}\n    ${row(H[1])}\n    ${row(H[2])}\nDOF = ${dof} · needs at least ${Math.ceil(dof/2)} point pairs\n${ok(lenOK)} side lengths preserved   ${ok(angOK)} right angles preserved   ${ok(ratioOK)} shape preserved (ratios and angles)\n${ok(parOK)} opposite sides stay parallel   ✓ straight lines stay straight\n${ok(midOK)} center lands on the mean of the corners: H(0.5, 0.5) = (${fx(cen[0],3)}, ${fx(cen[1],3)}) vs (${fx(avg[0],3)}, ${fx(avg[1],3)})${hz?'\n⚠️ w′ ≤ 0 at some corner: the horizon cuts the square, so this is not a view a real camera could take':''}`)}
+ seg([...document.querySelectorAll('[data-ht]')],'ht',k=>{type=k;build()});document.querySelector('[data-ht=pr]').classList.add('on');par={...DEF.pr};build();onResize($('tA'),draw);}
+
+/* ---------- DLT ---------- */
+{const SRC=[[0,0],[100,0],[100,100],[0,100]],EX=[[0,0],[100,0],[120,80],[20,90]];let D=EX.map(p=>[...p]),drag=-1;
+ const lo=[-30,-30],span=190,toPx=(c,w)=>[(c[0]-lo[0])/span*w,(c[1]-lo[1])/span*w],toW=(p,w)=>[p[0]/w*span+lo[0],p[1]/w*span+lo[1]];
+ function coll(){for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)for(let k=j+1;k<4;k++){const a=D[i],b=D[j],c=D[k];if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2<1)return[i+1,j+1,k+1]}return null}
+ function draw(){const H=coll()?null:dlt(SRC,D),hz=H&&SRC.some(p=>hmap(H,p[0],p[1])[2]<=1e-9),{c,w}=fit($('dlA'));
+  for(let v=-25;v<=155;v+=25){const[x]=toPx([v,0],w),[,y]=toPx([0,v],w);dotted(c,x,0,x,w);dotted(c,0,y,w,y);if(v%50===0){text(c,String(v),x+2,w-4,C.txt,10);text(c,String(v),2,y-2,C.txt,10)}}
+  c.save();c.strokeStyle=ca('ink',.5);c.setLineDash([5,4]);c.beginPath();SRC.forEach((p,i)=>{const[x,y]=toPx(p,w);i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();c.stroke();c.restore();
+  if(H&&!hz){for(let g=0;g<=100;g+=10){stroke(c,c=>{for(let t=0;t<=100;t+=5){const[x,y]=toPx(hmap(H,g,t),w);t?c.lineTo(x,y):c.moveTo(x,y)}},ca('field',g%50?.45:.95),g%50?.8:1.6);stroke(c,c=>{for(let t=0;t<=100;t+=5){const[x,y]=toPx(hmap(H,t,g),w);t?c.lineTo(x,y):c.moveTo(x,y)}},ca('field',g%50?.45:.95),g%50?.8:1.6)}
+   const m=hmap(H,50,50),[mx,my]=toPx(m,w);ring(c,mx,my,6);dot(c,mx,my,3.5,C.amber)}
+  const av=[D.reduce((s,p)=>s+p[0],0)/4,D.reduce((s,p)=>s+p[1],0)/4],[ax,ay]=toPx(av,w);c.save();c.strokeStyle=C.hot;c.lineWidth=2;c.beginPath();c.moveTo(ax-5,ay-5);c.lineTo(ax+5,ay+5);c.moveTo(ax+5,ay-5);c.lineTo(ax-5,ay+5);c.stroke();c.restore();
+  D.forEach((p,i)=>{const[x,y]=toPx(p,w);c.save();c.fillStyle=C.pivot;c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();c.restore();text(c,String(i+1),x,y+4,'#000',12,'center')});
+  const k=+$('dlPair').value,[x,y]=SRC[k],[u,v]=D[k],r1=[x,y,1,0,0,0,-u*x,-u*y,-u],r2=[0,0,0,x,y,1,-v*x,-v*y,-v];
+  $('dlTab').innerHTML=`<tr><th></th>${[1,2,3,4,5,6,7,8,9].map(i=>`<th>h${'₀₁₂₃₄₅₆₇₈₉'[i]}</th>`).join('')}</tr><tr><th>x′</th>${r1.map(v=>`<td>${fx(v,0)}</td>`).join('')}</tr><tr><th>y′</th>${r2.map(v=>`<td>${fx(v,0)}</td>`).join('')}</tr>`;
+  if(!H){const cl=coll();$('dlRo').textContent=tr(`จุดปลายทาง ${cl.join(', ')} อยู่บนเส้นตรงเดียวกัน → แรงก์ของ A ลดลง หา h ไม่ได้ (ระบบสมการเป็นเอกฐาน / Singular)`,`Destination points ${cl.join(', ')} are collinear → the rank of A drops and h cannot be found (the system is singular)`);return}
+  if(hz){$('dlRo').textContent=tr('รูปปลายทางเว้าหรือด้านตัดกัน: H คำนวณได้ แต่ w′ เปลี่ยนเครื่องหมายภายในสี่เหลี่ยม จึงไม่ใช่มุมมองของระนาบที่กล้องจริงถ่ายได้\nลากมุมให้เป็นรูปสี่เหลี่ยมนูนที่เรียงลำดับ 1 → 2 → 3 → 4','The destination shape is concave or self-crossing: H can be computed, but w′ changes sign inside the square, so no real camera view of a plane looks like this\nDrag the corners into a convex quadrilateral in the order 1 → 2 → 3 → 4');return}
+  const m=hmap(H,50,50),err=Math.max(...SRC.map((p,i)=>{const q=hmap(H,p[0],p[1]);return Math.hypot(q[0]-D[i][0],q[1]-D[i][1])})),row=r=>'[ '+r.map(v=>v.toFixed(6).padStart(10)).join(' ')+' ]';
+  $('dlRo').textContent=tr(`แถวของคู่ที่ ${k+1}: (${x}, ${y}) → (${fx(u,1)}, ${fx(v,1)}) · A ขนาด 8 × 9 และ A·h = 0\nH (ปรับสเกลให้ h₉ = 1) =\n${row(H[0])}\n${row(H[1])}\n${row(H[2])}\nตรวจสอบ: มุมทั้งสี่ถูกส่งไปตรงตำแหน่ง (ผิดสูงสุด ${err.toExponential(1)} px)\nH·[50, 50, 1]ᵀ → w′ = ${fx(m[2],4)} → (${fx(m[0],2)}, ${fx(m[1],2)})\nค่าเฉลี่ยของมุมปลายทาง = (${fx(av[0],2)}, ${fx(av[1],2)}) — ต่างกัน ${fx(Math.hypot(m[0]-av[0],m[1]-av[1]),2)} px${Math.hypot(m[0]-av[0],m[1]-av[1])>.005?' เพราะการหดสั้นตามทัศนมิติ':' (ไม่มีการหดสั้นตามทัศนมิติ)'}`,
+   `Rows of pair ${k+1}: (${x}, ${y}) → (${fx(u,1)}, ${fx(v,1)}) · A is 8 × 9 and A·h = 0\nH (scaled so that h₉ = 1) =\n${row(H[0])}\n${row(H[1])}\n${row(H[2])}\nCheck: all four corners map exactly (max error ${err.toExponential(1)} px)\nH·[50, 50, 1]ᵀ → w′ = ${fx(m[2],4)} → (${fx(m[0],2)}, ${fx(m[1],2)})\nMean of the destination corners = (${fx(av[0],2)}, ${fx(av[1],2)}) — ${fx(Math.hypot(m[0]-av[0],m[1]-av[1]),2)} px apart${Math.hypot(m[0]-av[0],m[1]-av[1])>.005?' because of perspective foreshortening':' (no perspective foreshortening)'}`)}
+ const cv=$('dlA');cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),p=[e.clientX-r.left,e.clientY-r.top];drag=D.findIndex(d=>{const q=toPx(d,r.width);return Math.hypot(q[0]-p[0],q[1]-p[1])<16});if(drag>=0){cv.setPointerCapture(e.pointerId);e.preventDefault()}});
+ cv.addEventListener('pointermove',e=>{if(drag<0)return;const r=cv.getBoundingClientRect(),q=toW([e.clientX-r.left,e.clientY-r.top],r.width);D[drag]=[Math.round(Math.max(-25,Math.min(155,q[0]))),Math.round(Math.max(-25,Math.min(155,q[1])))];draw()});
+ cv.addEventListener('pointerup',()=>drag=-1);cv.style.touchAction='none';
+ $('dlEx').onclick=()=>{D=EX.map(p=>[...p]);draw()};$('dlId').onclick=()=>{D=SRC.map(p=>[...p]);draw()};$('dlCol').onclick=()=>{D=[[0,0],[100,0],[150,0],[20,90]];draw()};$('dlPair').onchange=draw;onResize(cv,draw);
+ predict('dlPred','1','ถูกต้อง: w′ = 1.0488 ทำให้จุดกึ่งกลางเลื่อนไปที่ (62.79, 41.86) ไม่ใช่ค่าเฉลี่ยของมุม','Correct: w′ = 1.0488 moves the center to (62.79, 41.86), not to the mean of the corners','ยังไม่ถูก — โฮโมกราฟีไม่ส่งจุดกึ่งกลางไปยังค่าเฉลี่ยของมุม ดูผลในกรอบด้านขวา','Not quite — a homography does not send the center to the mean of the corners, see the readout');}
+
+/* ---------- RANSAC line ---------- */
+{let seed=21,S;const TM=.4,TB=1.2;
+ function gen(){const r=rng(seed),n=40,no=Math.round(n*+$('nO').value),P=[];for(let i=0;i<n-no;i++){const x=.3+9.4*r();P.push({x,y:TM*x+TB+gauss(r)*.15,o:0})}for(let i=0;i<no;i++)P.push({x:.3+9.4*r(),y:2.8+4.9*r(),o:1});S={P,r:rng(seed*7+1),it:0,best:null,last:null};$('nOV').textContent=(+$('nO').value).toFixed(2)}
+ const fitLS=Q=>{const n=Q.length,mx=Q.reduce((s,p)=>s+p.x,0)/n,my=Q.reduce((s,p)=>s+p.y,0)/n;let a=0,b=0;Q.forEach(p=>{a+=(p.x-mx)*(p.y-my);b+=(p.x-mx)**2});const m=a/b;return{m,b:my-m*mx}};
+ function step(){const{P,r}=S,n=P.length,thr=+$('nT').value;let i=Math.floor(r()*n),j=Math.floor(r()*n);if(i===j)j=(j+1)%n;const m=(P[j].y-P[i].y)/(P[j].x-P[i].x),b=P[i].y-m*P[i].x,d=Math.hypot(1,m),inl=P.map(p=>Math.abs(p.y-m*p.x-b)/d<thr),cnt=inl.filter(Boolean).length;
+  S.it++;S.last={i,j,m,b,cnt};if(!S.best||cnt>S.best.cnt)S.best={m,b,cnt,inl}}
+ function draw(){$('nTV').textContent=(+$('nT').value).toFixed(1);const{P}=S,ls=fitLS(P),thr=+$('nT').value;let ref=null;if(S.best){const d=Math.hypot(1,S.best.m);S.best.inl=P.map(p=>Math.abs(p.y-S.best.m*p.x-S.best.b)/d<thr);S.best.cnt=S.best.inl.filter(Boolean).length;ref=fitLS(P.filter((p,i)=>S.best.inl[i]))}
+  const{c,w,h}=fit($('nA')),L=32,R=w-10,T=10,B=h-24,X=x=>L+(R-L)*x/10,Y=y=>B-(B-T)*y/8;axes(c,L,R,T,B);for(let x=0;x<=10;x+=2)text(c,String(x),X(x),h-8,C.txt,11,'center');for(let y=0;y<=8;y+=2)text(c,String(y),L-6,Y(y)+4,C.txt,11,'right');
+  if(S.best){const bm=S.best,d=thr*Math.hypot(1,bm.m);c.save();c.fillStyle=ca('pro',.12);c.beginPath();c.moveTo(X(0),Y(bm.b+d));c.lineTo(X(10),Y(bm.m*10+bm.b+d));c.lineTo(X(10),Y(bm.m*10+bm.b-d));c.lineTo(X(0),Y(bm.b-d));c.fill();c.restore()}
+  c.save();c.strokeStyle=ca('ink',.65);c.setLineDash([6,5]);c.lineWidth=1.6;c.beginPath();c.moveTo(X(0),Y(ls.b));c.lineTo(X(10),Y(ls.m*10+ls.b));c.stroke();c.restore();
+  if(S.last)stroke(c,c=>{c.moveTo(X(0),Y(S.last.b));c.lineTo(X(10),Y(S.last.m*10+S.last.b))},ca('field',.5),1);
+  if(ref)stroke(c,c=>{c.moveTo(X(0),Y(ref.b));c.lineTo(X(10),Y(ref.m*10+ref.b))},C.amber,2.4);
+  P.forEach((p,i)=>dot(c,X(p.x),Y(p.y),3.3,S.best&&S.best.inl[i]?C.beam:ca('ink',.3)));
+  if(S.last)for(const q of[S.last.i,S.last.j]){c.save();c.strokeStyle=C.pivot;c.lineWidth=2.5;c.beginPath();c.arc(X(P[q].x),Y(P[q].y),8,0,7);c.stroke();c.restore()}
+  const n=P.length,no=P.filter(p=>p.o).length,wv=S.best?S.best.cnt/n:0,Nn=wv<1?Math.max(1,Math.ceil(Math.log(.01)/Math.log(1-wv*wv))):1,e10=l=>Math.max(Math.abs(l.b-TB),Math.abs(l.m*10+l.b-(TM*10+TB)));
+  $('nRo').textContent=tr(`ข้อมูล ${n} จุด · จุดผิดพลาดจริง ${no} จุด · เส้นจริง y = ${TM}x + ${TB}\nกำลังสองน้อยที่สุดจากทุกจุด: y = ${fx(ls.m,3)}x + ${fx(ls.b,3)} (คลาดเคลื่อนสูงสุด ${fx(e10(ls),2)} ที่ปลายเส้น)\n${S.it?`รอบที่ ${S.it}: สมมติฐานรอบนี้ได้ ${S.last.cnt} คะแนน · ดีที่สุด ${S.best.cnt} คะแนน\nปรับละเอียดจากคู่สอดคล้อง ${S.best.cnt} จุด: y = ${fx(ref.m,3)}x + ${fx(ref.b,3)} (คลาดเคลื่อนสูงสุด ${fx(e10(ref),2)} ที่ปลายเส้น)\nw โดยประมาณ = ${fx(wv,2)} → จำนวนรอบที่ต้องใช้ (s = 2, p = 0.99) ≈ ${Nn}`:'กด "หนึ่งรอบ" เพื่อสุ่มตัวอย่างแรก'}`,
+   `${n} points · ${no} true outliers · true line y = ${TM}x + ${TB}\nLeast squares on all points: y = ${fx(ls.m,3)}x + ${fx(ls.b,3)} (largest error ${fx(e10(ls),2)} at the line ends)\n${S.it?`Iteration ${S.it}: this hypothesis got ${S.last.cnt} votes · best ${S.best.cnt} votes\nRefit on the ${S.best.cnt} inliers: y = ${fx(ref.m,3)}x + ${fx(ref.b,3)} (largest error ${fx(e10(ref),2)} at the line ends)\nEstimated w = ${fx(wv,2)} → iterations needed (s = 2, p = 0.99) ≈ ${Nn}`:'Press "One iteration" to draw the first sample'}`)}
+ $('nStep').onclick=()=>{step();draw()};$('nRun').onclick=()=>{for(let k=0;k<20;k++)step();draw()};$('nNew').onclick=()=>{seed++;gen();draw()};$('nO').oninput=()=>{gen();draw()};$('nT').oninput=draw;gen();onResize($('nA'),draw);}
+
+/* ---------- translation RANSAC worked example ---------- */
+{const p=[[10,20],[50,40],[90,25],[120,80],[30,100],[70,120],[140,30],[100,140]],q=[[40.5,7.6],[81.2,25.6],[145,31],[152,67.5],[59.4,88.3],[101.4,107.3],[188.3,-29.8],[131.6,125.8]],THR=4;let mode='A';
+ function round(k){const t=[q[k][0]-p[k][0],q[k][1]-p[k][1]],e=p.map((a,i)=>Math.hypot(q[i][0]-a[0]-t[0],q[i][1]-a[1]-t[1]));return{t,e,v:e.filter(x=>x<THR).length}}
+ function render(){const k=mode==='B'?2:0,R=round(k);let h=`<tr><th>${tr('คู่','Pair')}</th><th>p</th><th>q</th><th>q − p</th><th>${tr('ความคลาดเคลื่อน (px)','Error (px)')}</th><th>&lt; 4 px</th></tr>`;
+  p.forEach((a,i)=>{const d=[q[i][0]-a[0],q[i][1]-a[1]];h+=`<tr><td${i===k?' class="hi"':''}>${i+1}</td><td>(${a[0]}, ${a[1]})</td><td>(${q[i][0]}, ${q[i][1]})</td><td>(${mm(d[0])}, ${mm(d[1])})</td><td>${R.e[i].toFixed(1)}</td><td style="color:${R.e[i]<THR?'var(--ok)':'var(--pro)'};font-weight:600">${R.e[i]<THR?'✓':'✗'}</td></tr>`});$('t1Tab').innerHTML=h;
+  if(mode==='R'){const A=round(0),inl=p.map((_,i)=>A.e[i]<THR),n=inl.filter(Boolean).length,m=[0,1].map(j=>p.reduce((s,a,i)=>s+(inl[i]?q[i][j]-a[j]:0),0)/n);
+   $('t1Ro').textContent=tr(`ประมาณใหม่ด้วยกำลังสองน้อยที่สุด = ค่าเฉลี่ยของ q − p เฉพาะคู่สอดคล้อง ${n} คู่ → t = (${mm(m[0])}, ${mm(m[1])})\nคู่ที่ 3 และคู่ที่ 7 (คู่ผิดพลาด) ไม่มีผลต่อผลลัพธ์รอบสุดท้าย`,`Least-squares refit = mean of q − p over the ${n} inliers only → t = (${mm(m[0])}, ${mm(m[1])})\nPairs 3 and 7 (outliers) have no effect on the final result`)}
+  else $('t1Ro').textContent=tr(`รอบ ${mode}: สุ่มได้คู่ที่ ${k+1} → สมมติฐาน t = q − p = (${mm(R.t[0])}, ${mm(R.t[1])})\nความคลาดเคลื่อน = [${R.e.map(v=>v.toFixed(1)).join(', ')}] px\n${R.v} จาก 8 คู่สอดคล้องภายใน 4 px → ${R.v} คะแนน${mode==='B'?' จึงถูกทิ้ง':''}`,`Round ${mode}: pair ${k+1} drawn → hypothesis t = q − p = (${mm(R.t[0])}, ${mm(R.t[1])})\nErrors = [${R.e.map(v=>v.toFixed(1)).join(', ')}] px\n${R.v} of 8 pairs agree within 4 px → ${R.v} votes${mode==='B'?', so it is discarded':''}`)}
+ $('t1A').onclick=()=>{mode='A';render()};$('t1B').onclick=()=>{mode='B';render()};$('t1R').onclick=()=>{mode='R';render()};redraws.push(render);render();}
+
+/* ---------- iteration count ---------- */
+{const NN=(w,s,p)=>Math.log(1-p)/Math.log(1-w**s);
+ function draw(){const w=+$('kW').value,s=+$('kS').value,p=+$('kP').value;$('kWV').textContent=w.toFixed(2);const n=NN(w,s,p);
+  $('kRo').textContent=tr(`wˢ = ${w.toFixed(2)}^${s} = ${(w**s).toFixed(4)}\nN = log(1 − ${p}) / log(1 − ${(w**s).toFixed(4)})\n  = ${fx(Math.log(1-p),4)} / ${fx(Math.log(1-w**s),4)} = ${fx(n,2)}\n→ ${Math.ceil(n).toLocaleString('en-US')} รอบ (ปัดขึ้นเสมอ)\nตัวอย่างในเอกสารบรรยาย (s = 4, p = 0.99): w = 0.5 → 72 รอบ · w = 0.2 → 2,876 รอบ`,
+   `wˢ = ${w.toFixed(2)}^${s} = ${(w**s).toFixed(4)}\nN = log(1 − ${p}) / log(1 − ${(w**s).toFixed(4)})\n  = ${fx(Math.log(1-p),4)} / ${fx(Math.log(1-w**s),4)} = ${fx(n,2)}\n→ ${Math.ceil(n).toLocaleString('en-US')} iterations (always round up)\nSlide example (s = 4, p = 0.99): w = 0.5 → 72 iterations · w = 0.2 → 2,876 iterations`);
+  const{c,w:W,h}=fit($('kA')),ws=[];for(let v=.1;v<=.901;v+=.05)ws.push(Math.round(v*100)/100);const Ns=ws.map(v=>Math.ceil(NN(v,s,p))),top=Math.ceil(Math.log10(Math.max(...Ns)))||1,L=44,R=W-8,T=12,B=h-30,bw=(R-L)/ws.length,Y=v=>B-(B-T)*Math.log10(Math.max(1,v))/top;axes(c,L,R,T,B);
+  for(let e=0;e<=top;e++){dotted(c,L,Y(10**e),R,Y(10**e));text(c,(10**e).toLocaleString('en-US'),L-4,Y(10**e)+4,C.txt,10,'right')}
+  ws.forEach((v,i)=>{const cur=Math.abs(v-w)<1e-6;c.fillStyle=cur?C.amber:C.beam;c.fillRect(L+i*bw+2,Y(Ns[i]),bw-4,B-Y(Ns[i]));if(i%2===0||cur)text(c,v.toFixed(2).replace(/^0/,''),L+i*bw+bw/2,B+14,C.txt,10,'center');if(cur)text(c,Ns[i].toLocaleString('en-US'),L+i*bw+bw/2,Y(Ns[i])-5,C.amber,12,'center')});text(c,'w',R,h-4,C.hot,13,'right')}
+ for(const id of['kW','kS','kP'])$(id).oninput=draw;onResize($('kA'),draw);}
+
+/* ---------- Part 4: blending ---------- */
+{function tab(){const dA=x=>x>=0&&x<=9?Math.min(x+1,10-x):0,dB=x=>x>=5&&x<=14?Math.min(x-4,15-x):0;let h=`<tr><th>x</th>${[4,5,6,7,8,9,10].map(x=>`<th>${x}</th>`).join('')}</tr>`;
+  const rows=[['d_A',x=>dA(x)],['d_B',x=>dB(x)],['α = d_A/(d_A + d_B)',x=>fx(dA(x)/(dA(x)+dB(x)),2)],['1 − α',x=>fx(dB(x)/(dA(x)+dB(x)),2)],['I = α·120 + (1 − α)·180',x=>fx(dA(x)/(dA(x)+dB(x))*120+dB(x)/(dA(x)+dB(x))*180,0)]];
+  rows.forEach(([n,f])=>{h+=`<tr><th>${n}</th>${[4,5,6,7,8,9,10].map(x=>`<td${x===7?' class="hi"':''}>${f(x)}</td>`).join('')}</tr>`});$('bTab').innerHTML=h}tab();
+ const W=120,A0=0,A1=79,B0=40,B1=119,LINE=50;let mode='feather';
+ function sig(base,pos){return Array.from({length:W},(_,x)=>base-(Math.abs(x-pos)<1?90:0))}
+ function blur(a,s){const r=Math.ceil(3*s),g=[];for(let i=-r;i<=r;i++)g.push(Math.exp(-i*i/(2*s*s)));const t=g.reduce((p,v)=>p+v,0);return a.map((_,x)=>g.reduce((p,v,i)=>p+v*a[Math.max(0,Math.min(W-1,x+i-r))],0)/t)}
+ function draw(){const dl=+$('bD').value;$('bDV').textContent=dl+' px';const A=sig(120,LINE),B=sig(180,LINE+dl),dA=x=>x>=A0&&x<=A1?Math.min(x-A0+1,A1+1-x):0,dB=x=>x>=B0&&x<=B1?Math.min(x-B0+1,B1+1-x):0;
+  const af=Array.from({length:W},(_,x)=>dA(x)/(dA(x)+dB(x))),an=Array.from({length:W},(_,x)=>Math.max(0,Math.min(1,(62-x)/4)));const al=mode==='seam'?Array.from({length:W},(_,x)=>x<60?1:0):af;
+  const mix=(A,B)=>{if(mode!=='multi')return A.map((v,x)=>al[x]*v+(1-al[x])*B[x]);const lA=blur(A,5),lB=blur(B,5);return A.map((v,x)=>af[x]*lA[x]+(1-af[x])*lB[x]+an[x]*(v-lA[x])+(1-an[x])*(B[x]-lB[x]))},out=mix(A,B),bg=mix(sig(120,-9),sig(180,-9));
+  {const{c,w,h}=fit($('blA'));imgDraw(c,out,W,1,0,0,w,h,v=>{const g=Math.max(0,Math.min(255,Math.round(v)));return[g,g,g]})}
+  {const{c,w,h}=fit($('blP')),L=34,R=w-8,T=8,B2=h-20,X=x=>L+(R-L)*x/(W-1),Y=v=>B2-(B2-T)*v/255;axes(c,L,R,T,B2);for(const v of[0,120,180,255])text(c,String(v),L-4,Y(v)+4,C.txt,10,'right');for(let x=0;x<W;x+=20)text(c,String(x),X(x),h-4,C.txt,10,'center');
+   c.save();c.fillStyle=ca('sec',.25);c.fillRect(X(B0),T,X(A1)-X(B0),B2-T);c.restore();stroke(c,c=>{al.forEach((v,x)=>x?c.lineTo(X(x),Y(v*255)):c.moveTo(X(x),Y(v*255)))},C.beam,1.4);stroke(c,c=>{out.forEach((v,x)=>x?c.lineTo(X(x),Y(v)):c.moveTo(X(x),Y(v)))},C.amber,1.8)}
+  const dep=out.map((v,x)=>bg[x]-v),dips=[];for(let x=1;x<W-1;x++)if(dep[x]>8&&dep[x]>=dep[x-1]&&dep[x]>dep[x+1])dips.push([x,dep[x]]);
+  const jump=Math.max(...bg.slice(1).map((v,i)=>Math.abs(v-bg[i])));
+  $('blRo').textContent=tr(`ภาพ A ครอบคลุม x = 0–79 (ความสว่าง 120) · ภาพ B ครอบคลุม x = 40–119 (ความสว่าง 180) · เส้นมืดอยู่ที่ x = ${LINE} ในภาพ A และ x = ${LINE+dl} ในภาพ B\nวิธี: ${{seam:'ต่อชนที่ x = 60',feather:'ไล่น้ำหนักตลอดช่วงซ้อนทับ 40 พิกเซล',multi:'หลายแถบความถี่ (ความถี่ต่ำผสานตลอด 40 พิกเซล ความถี่สูงผสานในช่วง 4 พิกเซลที่ x = 60)'}[mode]}\nเส้นมืดในผลลัพธ์: ${dips.length} เส้น ${dips.map(([x,d])=>`(x = ${x}, ความเข้มลดลง ${d.toFixed(0)})`).join(' ')}\nขั้นความสว่างที่มากที่สุดระหว่างพิกเซลติดกัน (ไม่นับเส้นมืด) = ${jump.toFixed(1)}`,
+   `Image A covers x = 0–79 (brightness 120) · image B covers x = 40–119 (brightness 180) · the dark line is at x = ${LINE} in A and x = ${LINE+dl} in B\nMethod: ${{seam:'hard seam at x = 60',feather:'feather across the whole 40-pixel overlap',multi:'multi-band (low frequencies blended over 40 pixels, high frequencies over 4 pixels at x = 60)'}[mode]}\nDark lines in the result: ${dips.length} ${dips.map(([x,d])=>`(x = ${x}, drop ${d.toFixed(0)})`).join(' ')}\nLargest brightness step between neighboring pixels (dark lines excluded) = ${jump.toFixed(1)}`)}
+ seg([...document.querySelectorAll('[data-bm]')],'bm',k=>{mode=k;draw()});document.querySelector('[data-bm=feather]').classList.add('on');$('bD').oninput=draw;onResize($('blA'),draw);redraws.push(tab);}
+
+/* ---------- calibration ---------- */
+{let pt=[.35,.25];const set=(k1,k2,f,p)=>{$('cK1').value=k1;$('cK2').value=k2;$('cF').value=f;pt=p;draw()};
+ function draw(){const k1=+$('cK1').value,k2=+$('cK2').value,f=+$('cF').value,cx=320,cy=240;$('cK1V').textContent=k1.toFixed(2);$('cK2V').textContent=k2.toFixed(2);$('cFV').textContent=f;
+  const prj=(x,y,d)=>{const r2=x*x+y*y,fa=d?1+k1*r2+k2*r2*r2:1;return[f*x*fa+cx,f*y*fa+cy]};
+  const{c,w,h}=fit($('cA')),sx=w/640,sy=h/480;c.fillStyle='#111';c.fillRect(0,0,w,h);
+  for(let g=-8;g<=8;g++){const v=g*40/f;for(const d of[0,1])stroke(c,c=>{for(let t=-8;t<=8.01;t+=.25){const u=t*40/f;const[a,b]=prj(v,u*.75,d);t>-8?c.lineTo(a*sx,b*sy):c.moveTo(a*sx,b*sy)}},d?C.beam:'rgba(255,255,255,.22)',d?1.1:.8);
+   for(const d of[0,1])stroke(c,c=>{for(let t=-8;t<=8.01;t+=.25){const u=t*40/f;const[a,b]=prj(u,v*.75,d);t>-8?c.lineTo(a*sx,b*sy):c.moveTo(a*sx,b*sy)}},d?C.beam:'rgba(255,255,255,.22)',d?1.1:.8)}
+  const[u0,v0]=prj(pt[0],pt[1],0),[ud,vd]=prj(pt[0],pt[1],1);c.save();c.strokeStyle='#fff';c.setLineDash([3,3]);c.beginPath();c.moveTo(u0*sx,v0*sy);c.lineTo(ud*sx,vd*sy);c.stroke();c.restore();dot(c,u0*sx,v0*sy,3.5,'#fff');ring(c,ud*sx,vd*sy,7);dot(c,ud*sx,vd*sy,4,C.amber);dot(c,cx*sx,cy*sy,3,'#fff');text(c,'(cₓ, cᵧ)',cx*sx+6,cy*sy-6,'#fff',11);
+  const r2=pt[0]**2+pt[1]**2,fa=1+k1*r2+k2*r2*r2;
+  $('cRo').textContent=tr(`① ระนาบภาพนอร์มัลไลซ์: (x, y) = (${pt[0]}, ${pt[1]})\n② r² = x² + y² = ${fx(r2,4)}\n   ตัวคูณ 1 + k₁r² + k₂r⁴ = ${fx(fa,6)}\n   (x_d, y_d) = (${fx(pt[0]*fa,4)}, ${fx(pt[1]*fa,4)})\n③ คูณด้วย K (f = ${f}, c = (320, 240)):\n   ไม่มีความผิดเพี้ยน (u, v) = (${fx(u0,2)}, ${fx(v0,2)})\n   มีความผิดเพี้ยน   (u, v) = (${fx(ud,2)}, ${fx(vd,2)})\n   ระยะเลื่อน = ${fx(Math.hypot(u0-ud,v0-vd),2)} px ${fa<1?'เข้าหาจุดศูนย์กลาง (ภาพโป่งแบบบาร์เรล)':fa>1?'ออกจากจุดศูนย์กลาง (ภาพเว้าแบบพินคูชัน)':''}`,
+   `① Normalized image plane: (x, y) = (${pt[0]}, ${pt[1]})\n② r² = x² + y² = ${fx(r2,4)}\n   factor 1 + k₁r² + k₂r⁴ = ${fx(fa,6)}\n   (x_d, y_d) = (${fx(pt[0]*fa,4)}, ${fx(pt[1]*fa,4)})\n③ Multiply by K (f = ${f}, c = (320, 240)):\n   without distortion (u, v) = (${fx(u0,2)}, ${fx(v0,2)})\n   with distortion    (u, v) = (${fx(ud,2)}, ${fx(vd,2)})\n   shift = ${fx(Math.hypot(u0-ud,v0-vd),2)} px ${fa<1?'toward the center (barrel)':fa>1?'away from the center (pincushion)':''}`)}
+ for(const id of['cK1','cK2','cF'])$(id).oninput=draw;$('cEx').onclick=()=>set(-.2,.05,800,[.35,.25]);$('cQ6').onclick=()=>set(-.2,0,800,[.2,.1]);onResize($('cA'),draw);}
+
+/* ---------- pipeline ---------- */
+{const IW=200,IH=150;let seed=4,S,step=5;
+ const STEPS=[['ภาพสองมุมมอง','Two views'],['จับคู่ 2-NN','2-NN match'],['การทดสอบอัตราส่วน','Ratio test'],['RANSAC','RANSAC'],['ภาพพาโนรามา','Panorama']];
+ const HA=[[1,0,0],[0,1,0],[0,0,1]],HB=mul3([[1.04,.03,-115],[-.02,1.02,4],[.0011,.0002,1]],[[1,0,0],[0,1,0],[0,0,1]]),HAi=inv3(HA),HBi=inv3(HB),HT=mul3(HB,HAi);
+ function scene(){const r=rng(99),R=[];let tries=0;while(R.length<20&&tries<3000){tries++;const w=10+22*r(),h=8+18*r(),x=6+(330-w)*r(),y=6+(138-h)*r();if(y+h>112&&x>140&&x<270)continue;if(R.every(q=>x>q.x+q.w+4||x+w<q.x-4||y>q.y+q.h+4||y+h<q.y-4))R.push({x,y,w,h,v:25+200*r(),id:R.length})}
+  const T=[];for(let i=0;i<6;i++)T.push({x:150+i*20,y:120,w:11,h:11,v:235,tile:1});return{R,T}}
+ const SC=scene();function fval(X,Y){if(X<0||X>340||Y<0||Y>150)return null;let v=70+.25*X+12*Math.sin(Y/9);for(const q of[...SC.R,...SC.T])if(X>=q.x&&X<q.x+q.w&&Y>=q.y&&Y<q.y+q.h)v=q.v;return v}
+ function render(Hi){const a=new Float32Array(IW*IH),m=new Uint8Array(IW*IH);for(let y=0;y<IH;y++)for(let x=0;x<IW;x++){const[X,Y]=hmap(Hi,x+.5,y+.5),v=fval(X,Y);if(v!=null){a[y*IW+x]=v;m[y*IW+x]=1}}return{a,m}}
+ const IMA=render(HAi),IMB=render(HBi);
+ function gen(){const r=rng(seed),nz=+$('pN').value,D=16,feats=[];SC.R.forEach(q=>[[q.x,q.y],[q.x+q.w,q.y],[q.x+q.w,q.y+q.h],[q.x,q.y+q.h]].forEach((p,k)=>feats.push({p,base:Array.from({length:D},()=>gauss(r))})));
+  const tb=[0,1,2,3].map(()=>Array.from({length:D},()=>gauss(r)));SC.T.forEach(q=>[[q.x,q.y],[q.x+q.w,q.y],[q.x+q.w,q.y+q.h],[q.x,q.y+q.h]].forEach((p,k)=>feats.push({p,base:tb[k].map(v=>v+gauss(r)*.05)})));
+  const det=(H,M)=>{const K=[];feats.forEach((f,i)=>{const[x,y]=hmap(H,f.p[0],f.p[1]);if(x>=2&&x<IW-2&&y>=2&&y<IH-2&&M.m[Math.floor(y)*IW+Math.floor(x)])K.push({x:x+gauss(r)*.3,y:y+gauss(r)*.3,f:i,d:f.base.map(v=>v+gauss(r)*nz)})});
+   for(let i=0;i<8;i++)K.push({x:4+(IW-8)*r(),y:4+(IH-8)*r(),f:-1,d:Array.from({length:D},()=>gauss(r))});return K};
+  const KA=det(HA,IMA),KB=det(HB,IMB);const M=KB.map((b,qi)=>{const ds=KA.map((a,i)=>[Math.hypot(...a.d.map((v,k)=>v-b.d[k])),i]).sort((x,y)=>x[0]-y[0]);const a=KA[ds[0][1]],t=hmap(HT,a.x,a.y);return{qi,ti:ds[0][1],d1:ds[0][0],d2:ds[1][0],ok:Math.hypot(t[0]-b.x,t[1]-b.y)<3}});S={KA,KB,M}}
+ function ransac(G){const thr=+$('pR').value,r=rng(seed*13+5);let best=null;if(G.length<4)return null;const src=G.map(m=>[S.KB[m.qi].x,S.KB[m.qi].y]),dst=G.map(m=>[S.KA[m.ti].x,S.KA[m.ti].y]);
+  const score=H=>src.map((p,i)=>{const q=hmap(H,p[0],p[1]);return Math.hypot(q[0]-dst[i][0],q[1]-dst[i][1])<thr});
+  for(let it=0;it<400;it++){const idx=[];while(idx.length<4){const k=Math.floor(r()*G.length);if(!idx.includes(k))idx.push(k)}const H=dlt(idx.map(i=>src[i]),idx.map(i=>dst[i]));if(!H)continue;const inl=score(H),n=inl.filter(Boolean).length;if(!best||n>best.n)best={H,inl,n}}
+  if(!best)return null;const H2=best.n>=4?dlt(src.filter((_,i)=>best.inl[i]),dst.filter((_,i)=>best.inl[i])):best.H;const inl=H2?score(H2):best.inl;return{H:H2||best.H,inl,n:inl.filter(Boolean).length}}
+ function draw(){const t=+$('pT').value;$('pTV').textContent=t.toFixed(2);$('pRV').textContent=(+$('pR').value).toFixed(1)+' px';$('pNV').textContent=(+$('pN').value).toFixed(2);
+  $('pSteps').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i+1===step);b.textContent=`${i+1} · ${tr(...STEPS[i])}`});
+  const G=S.M.filter(m=>m.d1/m.d2<t),RS=step>=4?ransac(G):null,HBA=inv3(HT);let err=null;
+  if(RS){const cs=[[0,0],[IW,0],[IW,IH],[0,IH]];err=cs.reduce((s,p)=>{const a=hmap(RS.H,p[0],p[1]),b=hmap(HBA,p[0],p[1]);return s+Math.hypot(a[0]-b[0],a[1]-b[1])},0)/4}
+  const{c,w,h}=fit($('pA')),sc=Math.min(w/(2*IW),h/IH),ox=w/2;const gcol=v=>{const g=Math.max(0,Math.min(255,Math.round(v)));return[g,g,g]};
+  if(step<5){imgDraw(c,IMA.a,IW,IH,0,0,IW*sc,IH*sc,gcol);imgDraw(c,IMB.a,IW,IH,ox,0,IW*sc,IH*sc,gcol);text(c,'A',6,16,'#fff',13);text(c,'B',ox+6,16,'#fff',13);
+   const P=(k,o)=>[k.x*sc+o,k.y*sc];
+   if(step===1){S.KA.forEach(k=>{const[x,y]=P(k,0);dot(c,x,y,2.6,C.pivot)});S.KB.forEach(k=>{const[x,y]=P(k,ox);dot(c,x,y,2.6,C.pivot)})}
+   else{const L=step===2?S.M:G;L.forEach((m,i)=>{const a=P(S.KA[m.ti],0),b=P(S.KB[m.qi],ox),col=step===4&&RS?(RS.inl[i]?C.beam:C.amber):(m.ok?C.beam:C.amber);c.save();c.strokeStyle='#000';c.lineWidth=2.6;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.strokeStyle=col;c.lineWidth=1.2;if(step===4&&RS&&!RS.inl[i])c.setLineDash([4,3]);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.restore()})}}
+  else if(RS){const PW=400,out=new Float32Array(PW*IH),Hi=inv3(RS.H);const dA=(x,y)=>Math.max(0,Math.min(x,IW-x,y,IH-y));
+   const sample=(M,x,y)=>{const x0=Math.floor(x-.5),y0=Math.floor(y-.5),fx_=x-.5-x0,fy=y-.5-y0;if(x0<0||y0<0||x0+1>=IW||y0+1>=IH)return null;const g=(i,j)=>M.m[j*IW+i]?M.a[j*IW+i]:null,q=[g(x0,y0),g(x0+1,y0),g(x0,y0+1),g(x0+1,y0+1)];if(q.includes(null))return null;return(q[0]*(1-fx_)+q[1]*fx_)*(1-fy)+(q[2]*(1-fx_)+q[3]*fx_)*fy};
+   for(let y=0;y<IH;y++)for(let x=0;x<PW;x++){const X=x+.5,Y=y+.5;let va=X<IW&&IMA.m[y*IW+x]?IMA.a[y*IW+x]:null,wa=va!=null?dA(X,Y):0;const[bx,by]=hmap(Hi,X,Y),vb=sample(IMB,bx,by),wb=vb!=null?dA(bx,by):0;out[y*PW+x]=wa+wb>0?((va||0)*wa+(vb||0)*wb)/(wa+wb):(va!=null?va:vb!=null?vb:0)}
+   const s2=Math.min(w/PW,h/IH);imgDraw(c,out,PW,IH,(w-PW*s2)/2,0,PW*s2,IH*s2,gcol)}
+  else text(c,tr('คู่ที่ผ่านการกรองน้อยกว่า 4 คู่ จึงประมาณ H ไม่ได้','Fewer than 4 filtered pairs, so H cannot be estimated'),20,30,C.amber,14);
+  const nOk=S.M.filter(m=>m.ok).length,gOk=G.filter(m=>m.ok).length;
+  $('pRo').textContent=tr(`ตรวจหา: ภาพ A ${S.KA.length} จุด · ภาพ B ${S.KB.length} จุด (รวมจุดที่ตรวจพบเพียงภาพเดียว)\nจับคู่ 2-NN: ${S.M.length} คู่ · ถูกตามโฮโมกราฟีจริง ${nOk} คู่ (${fx(100*nOk/S.M.length,0)}%)\nการทดสอบอัตราส่วน τ = ${t.toFixed(2)}: ผ่าน ${G.length} คู่ · ถูก ${gOk} คู่ ผิด ${G.length-gOk} คู่${RS?`\nRANSAC ${(+$('pR').value).toFixed(1)} px: คู่สอดคล้อง ${RS.n} / ${G.length} (${fx(100*RS.n/G.length,0)}%) · H ที่ประมาณได้ต่างจากค่าจริงเฉลี่ย ${fx(err,2)} px ที่มุมภาพ`:step>=4?'\nRANSAC: คู่ที่ผ่านการกรองน้อยเกินไป จึงประมาณ H ไม่ได้ (ต้องมีอย่างน้อย 4 คู่) ลองเพิ่ม τ หรือลดสัญญาณรบกวน':''}`,
+   `Detect: ${S.KA.length} points in A · ${S.KB.length} points in B (including points seen in one view only)\n2-NN match: ${S.M.length} pairs · ${nOk} correct according to the true homography (${fx(100*nOk/S.M.length,0)}%)\nRatio test τ = ${t.toFixed(2)}: ${G.length} pass · ${gOk} correct, ${G.length-gOk} wrong${RS?`\nRANSAC ${(+$('pR').value).toFixed(1)} px: ${RS.n} / ${G.length} inliers (${fx(100*RS.n/G.length,0)}%) · the estimated H differs from the true one by ${fx(err,2)} px on average at the image corners`:step>=4?'\nRANSAC: too few pairs passed the filter, so H cannot be estimated (at least 4 are needed). Try raising τ or lowering the noise':''}`)}
+ $('pSteps').innerHTML=STEPS.map((s,i)=>`<button data-ps="${i+1}">${i+1} · ${s[0]}</button>`).join('');$('pSteps').querySelectorAll('button').forEach(b=>b.onclick=()=>{step=+b.dataset.ps;draw()});
+ $('pT').oninput=draw;$('pR').oninput=draw;$('pN').oninput=()=>{gen();draw()};$('pNew').onclick=()=>{seed++;gen();draw()};gen();onResize($('pA'),draw);}
+
+/* ---------- quiz ---------- */
+{const QF=()=>[
+ {p:tr('ส่วนที่ 1 · จุดสนใจและตัวบรรยายลักษณะ','Part 1 · Interest points and descriptors'),lv:[
+  [tr('จำ','Remember'),[[tr('ตัวบรรยายลักษณะ SIFT มีกี่มิติ และได้มาอย่างไร','How many dimensions does a SIFT descriptor have, and how are they obtained?'),tr('128 มิติ = 4 × 4 เซลล์ × ฮิสโทแกรม 8 ทิศทาง','128 dimensions = 4 × 4 cells × an 8-direction histogram')],[tr('จงเขียนค่าตอบสนองของ Harris','Write the Harris response.'),tr('R = det(M) − α·trace(M)² โดย α ≈ 0.04–0.06','R = det(M) − α·trace(M)² with α ≈ 0.04–0.06')]]],
+  [tr('เข้าใจ','Understand'),[[tr('เหตุใด Harris จึงไม่แปรเปลี่ยนตามการหมุน แต่แปรเปลี่ยนตามสเกล','Why is Harris invariant to rotation but not to scale?'),tr('ค่าลักษณะเฉพาะของ M ไม่ขึ้นกับทิศ แต่หน้าต่างมีขนาดคงที่ มุมที่ย่อหรือขยายจึงเปลี่ยนรูปในหน้าต่าง','The eigenvalues of M do not depend on orientation, but the window has a fixed size, so a corner that is scaled down or up changes its appearance inside the window.')],[tr('เหตุใดตัวบรรยายลักษณะ SIFT จึงต้องนอร์มัลไลซ์เป็นเวกเตอร์หนึ่งหน่วย','Why must a SIFT descriptor be normalized to a unit vector?'),tr('การคูณคอนทราสต์ทั้งแพตช์ขยายทุกค่าเท่ากัน การนอร์มัลไลซ์จึงตัดผลนี้ออก (ลองได้ในห้องทดลอง 1.3)','Multiplying the contrast of the whole patch scales every value equally, so normalization removes this effect (try it in Lab 1.3).')]]],
+  [tr('ประยุกต์','Apply'),[[tr('M = [[900, 0], [0, 4]] และ α = 0.04 จงคำนวณ R (ทศนิยม 2 ตำแหน่ง) และระบุชนิดของพิกเซล','M = [[900, 0], [0, 4]] and α = 0.04. Compute R (2 decimal places) and state the pixel type.'),tr('det = 3,600, trace = 904, R = −29,088.64 < 0 → ขอบ','det = 3,600, trace = 904, R = −29,088.64 < 0 → edge'),{id:'q15',ans:[-29088.64],tol:.01}],[tr('ไบต์ 11001010 และ 01001110 มีระยะแฮมมิงเท่าใด','What is the Hamming distance between the bytes 11001010 and 01001110?'),tr('XOR = 10000100 → ระยะแฮมมิง = 2','XOR = 10000100 → Hamming distance = 2'),{id:'q16',ans:[2],tol:0}]]],
+  [tr('วิเคราะห์','Analyze'),[[tr('โดรนต้องติดตามคุณลักษณะที่ 60 fps บน CPU ขนาดเล็ก จงวิเคราะห์ว่าควรเลือก SIFT หรือ ORB และใช้ระยะใด','A drone must track features at 60 fps on a small CPU. Analyze whether to choose SIFT or ORB and which distance to use.'),tr('ORB กับ NORM_HAMMING: เร็วกว่าประมาณ 8 เท่า (6 เทียบ 48 ms) และใช้หน่วยความจำ 32 ไบต์ต่อจุด','ORB with NORM_HAMMING: about 8 times faster (6 vs 48 ms) and 32 bytes of memory per point.')],[tr('โปสเตอร์ถูกถ่ายสองครั้ง ครั้งที่สองไกลเป็นสองเท่า จงวิเคราะห์ว่าขั้นใดของ SIFT ทำให้ตรวจพบจุดเดิม และ σ* เปลี่ยนอย่างไร','A poster is photographed twice, the second time from twice the distance. Analyze which SIFT step finds the same point again and how σ* changes.'),tr('ขั้นที่ 1 การหาค่าสูงสุดหรือต่ำสุดเฉพาะที่ในปริภูมิสเกลของ DoG · บล็อบเล็กลงครึ่งหนึ่ง σ* จึงลดลงประมาณครึ่งหนึ่ง','Step 1, the extremum in the DoG scale space · the blob becomes half as large, so σ* drops to about half.')]]]]},
+ {p:tr('ส่วนที่ 2 · การจับคู่คุณลักษณะ','Part 2 · Feature matching'),lv:[
+  [tr('จำ','Remember'),[[tr('การทดสอบอัตราส่วนของ Lowe เก็บคู่เมื่อใด','When does Lowe\'s ratio test keep a pair?'),tr('เมื่อ d₁/d₂ < τ โดยทั่วไป τ ≈ 0.7–0.8','When d₁/d₂ < τ, typically τ ≈ 0.7–0.8')],[tr('ตัวบรรยายลักษณะ ORB ต้องจับคู่ด้วย normType ใด','Which normType must be used to match ORB descriptors?'),'cv2.NORM_HAMMING']]],
+  [tr('เข้าใจ','Understand'),[[tr('เหตุใดการจับคู่ด้วยเพื่อนบ้านใกล้ที่สุดเพียงอย่างเดียวจึงไม่เพียงพอ','Why is nearest-neighbor matching alone not enough?'),tr('ตัวจับคู่ให้คำตอบเสมอ แม้จุดถูกบังหรืออยู่นอกภาพและไม่มีคู่จริง','The matcher always returns an answer, even when the point is occluded or outside the image and has no true match.')],[tr('เหตุใด knnMatch จึงใช้ k = 2','Why does knnMatch use k = 2?'),tr('ต้องใช้ระยะของคู่อันดับสอง d₂ เพื่อคำนวณอัตราส่วน d₁/d₂','The distance of the second-best match d₂ is needed to compute the ratio d₁/d₂.')]]],
+  [tr('ประยุกต์','Apply'),[[tr('d₁ = 120, d₂ = 150 จงคำนวณอัตราส่วน (ทศนิยม 2 ตำแหน่ง) แล้วตัดสินว่าคู่นี้ผ่านที่ τ = 0.75 และ τ = 0.85 หรือไม่','d₁ = 120, d₂ = 150. Compute the ratio (2 decimal places), then decide whether the pair passes at τ = 0.75 and at τ = 0.85.'),tr('อัตราส่วน 0.80: ไม่ผ่านที่ τ = 0.75 แต่ผ่านที่ τ = 0.85','Ratio 0.80: rejected at τ = 0.75 but kept at τ = 0.85'),{id:'q25',ans:[.8],tol:.005}],[tr('d₁ = 200, d₂ = 500 ที่ τ = 0.7 จงคำนวณอัตราส่วน (ทศนิยม 2 ตำแหน่ง) และตัดสินว่าผ่านหรือไม่','d₁ = 200, d₂ = 500 at τ = 0.7. Compute the ratio (2 decimal places) and decide whether the pair passes.'),tr('อัตราส่วน 0.40 < 0.7 → ผ่าน แม้ d₁ มีค่ามาก','Ratio 0.40 < 0.7 → kept, even though d₁ is large'),{id:'q26',ans:[.4],tol:.005}]]],
+  [tr('วิเคราะห์','Analyze'),[[tr('ผนังกระเบื้องลายซ้ำทำให้การทดสอบอัตราส่วนตัดคู่เกือบทั้งหมด จงวิเคราะห์ว่าเหตุใดจึงเหมาะสม','On a wall with repeated tiles, the ratio test rejects almost every pair. Analyze why this is appropriate.'),tr('คู่บนลายซ้ำมี d₁ ≈ d₂ จึงกำกวม การเก็บไว้จะส่งคู่ผิดไปยังขั้นประมาณเรขาคณิต','Pairs on a repeated pattern have d₁ ≈ d₂ and are ambiguous; keeping them would send wrong pairs to geometric estimation.')],[tr('ลด τ จาก 0.75 เป็น 0.60 จำนวนคู่ลดจาก 173 เป็น 162 จงวิเคราะห์ความคุ้มค่า','Lowering τ from 0.75 to 0.60 reduces the pairs from 173 to 162. Analyze whether it is worthwhile.'),tr('ตัดเพิ่ม 11 คู่ ซึ่ง 2 คู่ถูกต้อง แต่ RANSAC กำจัดคู่ผิดได้อยู่แล้ว ประโยชน์จึงน้อย','It removes 11 more pairs, 2 of which are correct, while RANSAC already removes wrong pairs, so the benefit is small.')]]]]},
+ {p:tr('ส่วนที่ 3 · โฮโมกราฟีและ RANSAC','Part 3 · Homography and RANSAC'),lv:[
+  [tr('จำ','Remember'),[[tr('โฮโมกราฟีมีองศาอิสระเท่าใด และต้องใช้คู่จุดอย่างน้อยกี่คู่','How many degrees of freedom does a homography have, and what is the minimum number of point pairs required?'),tr('8 องศาอิสระ ใช้อย่างน้อย 4 คู่ (คู่ละ 2 สมการ)','8 degrees of freedom, at least 4 pairs (2 equations per pair)')],[tr('จงเรียงขั้นตอนของ RANSAC','List the steps of RANSAC in order.'),tr('สุ่มตัวอย่างขั้นต่ำ → ประมาณแบบจำลอง → ลงคะแนน → เก็บฉันทามติที่ใหญ่ที่สุด → ปรับละเอียดด้วยคู่สอดคล้องทั้งหมด','Draw a minimal sample → estimate the model → vote → keep the largest consensus → refine with all inliers')]]],
+  [tr('เข้าใจ','Understand'),[[tr('โฮโมกราฟีเดียวอธิบายสองมุมมองได้ในกรณีใด','When can a single homography relate two views?'),tr('ฉากเป็นระนาบ หรือกล้องหมุนรอบจุดศูนย์กลางเลนส์โดยไม่เลื่อน','When the scene is planar, or when the camera rotates about its optical center without translating.')],[tr('เหตุใดวิธีกำลังสองน้อยที่สุดจึงเสียหายจากคู่ผิดพลาด แต่ RANSAC ไม่เสียหาย','Why is least squares damaged by outliers while RANSAC is not?'),tr('ความคลาดเคลื่อนยกกำลังสองของคู่ผิดถูกรวมในผลลัพธ์ ส่วน RANSAC ไม่นับคู่ที่ไม่สอดคล้องเลย','The squared errors of wrong pairs enter the result, whereas RANSAC does not count non-agreeing pairs at all.')]]],
+  [tr('ประยุกต์','Apply'),[[tr('w = 0.6, s = 4, p = 0.999 ต้องใช้กี่รอบ (จำนวนเต็ม)','w = 0.6, s = 4, p = 0.999. How many iterations are needed (integer)?'),tr('N = log(0.001)/log(1 − 0.1296) = 49.77 → 50 รอบ','N = log(0.001)/log(1 − 0.1296) = 49.77 → 50 iterations'),{id:'q35',ans:[50],tol:0}],[tr('ใช้ H ของตัวอย่างคำนวณ 6.3 แปลงจุด (100, 50) (ตอบ x, y ทศนิยม 2 ตำแหน่ง คั่นด้วยเครื่องหมายจุลภาค)','Use H from worked example 6.3 to map the point (100, 50) (answer x, y to 2 decimal places, separated by a comma).'),'≈ (109.89, 39.56)',{id:'q36',ans:[109.89,39.56],tol:.01}]]],
+  [tr('วิเคราะห์','Analyze'),[[tr('w ลดจาก 0.5 เป็น 0.25 (s = 4, p = 0.99) จงวิเคราะห์จำนวนรอบที่เปลี่ยน','w drops from 0.5 to 0.25 (s = 4, p = 0.99). Analyze how the number of iterations changes.'),tr('71.4 → 1176.6 รอบ (≈ 16.5 เท่า) เพราะ wˢ ลดลง 16 เท่า','71.4 → 1176.6 iterations (a factor of ≈ 16.5) because wˢ drops by a factor of 16')],[tr('RANSAC ให้คู่สอดคล้อง 95% แต่ภาพที่แปลงยังคลาดหลายพิกเซล จงวิเคราะห์ขั้นที่ควรตรวจ','RANSAC reports 95% inliers, but the warped image is still off by several pixels. Analyze which step to check.'),tr('ขั้นปรับละเอียด (ประมาณ H ใหม่จากคู่สอดคล้องทั้งหมด) และค่าขีดแบ่งที่หลวมเกินไป','The refinement step (re-estimating H from all inliers) and a threshold that is too loose.')]]]]},
+ {p:tr('ส่วนที่ 4 · การต่อภาพพาโนรามาและการปรับเทียบกล้อง','Part 4 · Panorama stitching and camera calibration'),lv:[
+  [tr('จำ','Remember'),[[tr('จงเรียงขั้นตอนของไปป์ไลน์การต่อภาพพาโนรามา','List the steps of the panorama stitching pipeline in order.'),tr('ตรวจหา → บรรยายลักษณะ → จับคู่ (2-NN + อัตราส่วน) → ประมาณ H ด้วย RANSAC → แปลงภาพ → ผสานภาพ','Detect → describe → match (2-NN + ratio) → estimate H with RANSAC → warp → blend')],[tr('เมทริกซ์ K มีพารามิเตอร์ใดบ้าง','Which parameters does the matrix K contain?'),tr('fₓ, fᵧ (ความยาวโฟกัสในหน่วยพิกเซล) และ cₓ, cᵧ (จุดหลัก)','fₓ, fᵧ (focal lengths in pixels) and cₓ, cᵧ (principal point)')]]],
+  [tr('เข้าใจ','Understand'),[[tr('เหตุใดการเดินด้านข้างขณะถ่ายจึงทำให้เกิดภาพซ้อน','Why does walking sideways while shooting cause ghosting?'),tr('พารัลแลกซ์: วัตถุใกล้และไกลเลื่อนต่างกัน โฮโมกราฟีเดียวจึงจัดแนวได้เพียงระนาบเดียว','Parallax: near and far objects move by different amounts, so a single homography can align only one plane.')],[tr('เหตุใดการผสานภาพหลายแถบความถี่จึงลดภาพซ้อนได้ดีกว่าการผสานแบบไล่น้ำหนัก','Why does multi-band blending reduce ghosting better than feathering?'),tr('ความถี่ต่ำผสานในช่วงกว้างให้สีกลมกลืน ความถี่สูงผสานในช่วงแคบ รายละเอียดจึงไม่ซ้อนกัน (ลองได้ในห้องทดลอง 4.1)','Low frequencies are blended over a wide region so colors match, while high frequencies are blended over a narrow region so details do not overlap (try it in Lab 4.1).')]]],
+  [tr('ประยุกต์','Apply'),[[tr('d_A = 3, d_B = 1, I_A = 100, I_B = 200 จงหา α และค่าที่ผสานแล้ว (ตอบ α, I คั่นด้วยเครื่องหมายจุลภาค)','d_A = 3, d_B = 1, I_A = 100, I_B = 200. Find α and the blended value (answer α, I separated by a comma).'),'α = 3/4 = 0.75 · I = 0.75·100 + 0.25·200 = 125',{id:'q45',ans:[.75,125],tol:.01}],[tr('จุด (x, y) = (0.2, 0.1) บนระนาบภาพนอร์มัลไลซ์ k₁ = −0.2, f = 800, (cₓ, cᵧ) = (320, 240) จงหา (u, v) (ทศนิยม 1 ตำแหน่ง คั่นด้วยเครื่องหมายจุลภาค)','The point (x, y) = (0.2, 0.1) on the normalized image plane, k₁ = −0.2, f = 800, (cₓ, cᵧ) = (320, 240). Find (u, v) (1 decimal place, separated by a comma).'),tr('r² = 0.05, ตัวคูณ = 0.99 → (u, v) = (478.4, 319.2) (ตรวจได้ในห้องทดลอง 4.2)','r² = 0.05, factor = 0.99 → (u, v) = (478.4, 319.2) (check it in Lab 4.2)'),{id:'q46',ans:[478.4,319.2],tol:.05}]]],
+  [tr('วิเคราะห์','Analyze'),[[tr('ผลการปรับเทียบได้ RMS = 2.5 px และ cₓ = 150 ในภาพกว้าง 640 px จงวิเคราะห์','A calibration gives RMS = 2.5 px and cₓ = 150 for an image 640 px wide. Analyze the result.'),tr('ไม่น่าเชื่อถือ: cₓ ควรใกล้ 320 และ RMS ควร < 1 px · ตรวจมุมที่หาผิด เพิ่มมุมมองที่เอียงหลากหลาย แล้วปรับเทียบใหม่','Not reliable: cₓ should be near 320 and RMS should be below 1 px · check for wrongly detected corners, add more varied tilted views and calibrate again.')],[tr('ภาพคู่หนึ่งได้คู่สอดคล้อง 30 จาก 200 คู่ที่ผ่านการทดสอบอัตราส่วน จงวิเคราะห์','An image pair yields 30 inliers out of 200 pairs that passed the ratio test. Analyze the result.'),tr('15% ต่ำกว่าเกณฑ์ 25%: ภาพซ้อนทับน้อยหรือมีลายซ้ำ ควรถ่ายให้ซ้อนทับมากขึ้นหรือปรับ τ ก่อนเชื่อ H','15% is below the 25% guideline: little overlap or repeated patterns; shoot with more overlap or adjust τ before trusting H.')]]]]}];
+ const auto=[];let n=0;
+ function renderQuiz(){const keep={};auto.forEach(c=>{const e=$(c.id);if(e)keep[c.id]=e.value});const op=[...document.querySelectorAll('#quizBox details')].map(d=>d.open);auto.length=0;n=0;
+ $('quizBox').innerHTML=QF().map(sec=>(n=0,`<h3>${sec.p}</h3><div class="bloom">`+sec.lv.map(([lv,qs])=>`<div><h4>${lv}</h4>`+qs.map(([q,a,ch])=>{n++;let inp='';
+   if(ch){auto.push(ch);inp=tr(`<div class="qin"><input type="text" id="${ch.id}" aria-label="คำตอบข้อ ${n}" autocomplete="off"><button data-chk="${ch.id}">ตรวจ</button><span class="fb" id="${ch.id}fb"></span></div>`,`<div class="qin"><input type="text" id="${ch.id}" aria-label="Answer ${n}" autocomplete="off"><button data-chk="${ch.id}">Check</button><span class="fb" id="${ch.id}fb"></span></div>`)}
+   return tr(`<details><summary>${n}. ${q}</summary><div>${inp}<p class="ans">เฉลย: ${a}</p></div></details>`,`<details><summary>${n}. ${q}</summary><div>${inp}<p class="ans">Answer: ${a}</p></div></details>`)}).join('')+'</div>').join('')+'</div>')).join('');
+ document.querySelectorAll('[data-chk]').forEach(b=>b.addEventListener('click',()=>check(auto.find(c=>c.id===b.dataset.chk))));
+ auto.forEach(ch=>{$(ch.id).addEventListener('keydown',e=>{if(e.key==='Enter')check(ch)});if(keep[ch.id]!=null)$(ch.id).value=keep[ch.id];if(store.quiz[ch.id]){$(ch.id+'fb').className='fb ok';$(ch.id+'fb').textContent=tr('ถูกต้อง (บันทึกไว้)','Correct (saved)')}});document.querySelectorAll('#quizBox details').forEach((d,x)=>{if(op[x])d.open=true});score()}
+ function check(ch){if(!$(ch.id).value.trim())return;let v=$(ch.id).value.trim().replace(/−/g,'-');if(ch.ans.length===1)v=v.replace(/,/g,'');const nums=v.split(/[,\s]+/).filter(Boolean).map(s=>Number(s.replace(/[()]/g,'')));const ok=nums.length===ch.ans.length&&ch.ans.every((a,i)=>Math.abs(nums[i]-a)<=ch.tol+1e-9);
+  store.quiz[ch.id]=ok;save();const fb=$(ch.id+'fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?tr('ถูกต้อง','Correct'):tr('ยังไม่ถูก','Not quite');score()}
+ function score(){$('qScore').textContent=`${auto.filter(c=>store.quiz[c.id]).length} / ${auto.length}`}
+ renderQuiz();redraws.push(renderQuiz);}
+
+/* ---------- theme ---------- */
+$('skin').value=ROOT.dataset.skin;$('skin').addEventListener('change',e=>{ROOT.dataset.skin=e.target.value;store.skin=e.target.value;save();readTheme();redraws.forEach(f=>f())});
+
+/* ---------- glossary ---------- */
+function gl(){$('gloss').innerHTML=[['คุณลักษณะเฉพาะที่','Local Features'],['จุดสนใจ / จุดสำคัญ','Interest Point / Keypoint'],['ความสามารถในการตรวจซ้ำ','Repeatability'],['ความโดดเด่น','Distinctiveness'],['เทนเซอร์โครงสร้าง','Structure Tensor'],['ค่าลักษณะเฉพาะ','Eigenvalue'],['ปริภูมิสเกล','Scale Space'],['ผลต่างของเกาส์เซียน','Difference of Gaussians (DoG)'],['บล็อบ','Blob'],['สเกลเฉพาะตัว','Characteristic Scale'],['ตัวบรรยายลักษณะ','Descriptor'],['ทิศทางหลัก','Orientation'],['ตัวกรองสี่เหลี่ยม','Box Filter'],['ภาพอินทิกรัล','Integral Image'],['พีระมิดภาพ','Image Pyramid'],['ระยะแฮมมิง','Hamming Distance'],['เพื่อนบ้านใกล้ที่สุด','Nearest Neighbor'],['จุดค้นหา','Query'],['การทดสอบอัตราส่วนของ Lowe','Lowe\'s Ratio Test'],['ลำดับชั้นของการแปลง','Transformation Hierarchy'],['โฮโมกราฟี','Homography'],['พิกัดเอกพันธ์','Homogeneous Coordinates'],['การแปลงเชิงเส้นโดยตรง','Direct Linear Transform (DLT)'],['เวกเตอร์เอกฐานขวา','Right Singular Vector'],['แรงก์','Rank'],['คู่สอดคล้อง / คู่ผิดพลาด','Inlier / Outlier'],['ฉันทามติ','Consensus'],['ความคลาดเคลื่อนจากการฉายกลับ','Reprojection Error'],['การประมาณค่าแบบทนทาน','Robust Estimation'],['การผสานแบบไล่น้ำหนัก','Feathering'],['การผสานภาพหลายแถบความถี่','Multi-band Blending'],['ภาพซ้อน','Ghosting'],['พารัลแลกซ์','Parallax'],['การปรับเทียบกล้อง','Camera Calibration'],['พารามิเตอร์ภายใน / ภายนอก','Intrinsic / Extrinsic Parameters'],['ระนาบภาพนอร์มัลไลซ์','Normalized Image Plane'],['ความผิดเพี้ยนเชิงรัศมี','Radial Distortion']]
+ .map(([t,e])=>LANG==='en'?`<div><b>${e}</b> · ${t}</div>`:`<div><b>${t}</b> · ${e}</div>`).join('')}gl();redraws.push(gl);
+
+/* ---------- language ---------- */
+const I0={},A0={};document.querySelectorAll('[data-t]').forEach(e=>I0[e.dataset.t]=e.innerHTML);document.querySelectorAll('[data-ta]').forEach(e=>A0[e.dataset.ta]=e.getAttribute('aria-label'));
+function applyLang(){ROOT.lang=LANG;document.querySelectorAll('[data-t]').forEach(e=>{const k=e.dataset.t;if(!(k in I0))I0[k]=e.innerHTML;e.innerHTML=LANG==='en'&&I18N.t[k]!=null?I18N.t[k]:I0[k]});
+ document.querySelectorAll('[data-ta]').forEach(e=>{const k=e.dataset.ta;if(!(k in A0))A0[k]=e.getAttribute('aria-label');e.setAttribute('aria-label',LANG==='en'&&I18N.a[k]?I18N.a[k]:A0[k])});
+ document.title=LANG==='en'?I18N.title:I18N.titleTh;$('langBtn').textContent=LANG==='en'?'ไทย':'EN';$('langBtn').setAttribute('aria-label',LANG==='en'?'เปลี่ยนเป็นภาษาไทย':'Switch to English');document.querySelector('.meter').title=tr('ความคืบหน้าของบทเรียน','Lesson progress');readTheme();redraws.forEach(f=>f())}
+$('langBtn').addEventListener('click',()=>{LANG=LANG==='en'?'th':'en';store.lang=LANG;save();applyLang()});
+if(LANG==='en')applyLang();else $('langBtn').setAttribute('aria-label','Switch to English');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script>/* web layer (build_site.py) */
+{const R=document.documentElement,$=s=>document.querySelector(s),INDEX='../../index.html';
+ const a=document.createElement('a');a.className='home';a.href=INDEX;a.textContent='←';$('header.top .wrap').prepend(a);
+ const p=document.createElement('div');p.className='homeline';p.innerHTML=`<a href="${INDEX}"></a>`;$('main').prepend(p);
+ const label=()=>{const t=R.lang==='en'?'All lectures':'บทเรียนทั้งหมด';p.firstChild.textContent='← '+t;a.title=t;a.setAttribute('aria-label',t)};label();
+ const keep=()=>{try{localStorage.setItem('ipcv-site',JSON.stringify({skin:R.dataset.skin,lang:R.lang}))}catch(e){}};
+ new MutationObserver(()=>{label();keep()}).observe(R,{attributes:true,attributeFilter:['lang','data-skin']});
+ /* #lab-1-1 opens "ห้องทดลอง 1.1"; labs that already have an id keep it */
+ document.querySelectorAll('.lab').forEach(l=>{const m=/(\d+)\.(\d+)/.exec(l.querySelector('h3')?.textContent||'');if(m){const s=document.createElement('span');s.id=`lab-${m[1]}-${m[2]}`;s.style.cssText='display:block;height:0';l.before(s)}});
+ const go=()=>{const e=location.hash.length>1&&document.getElementById(location.hash.slice(1));if(e)e.scrollIntoView({behavior:'instant'})};
+ go();document.fonts?.ready.then(()=>{if(scrollY<1||/^#lab-/.test(location.hash))go()});addEventListener('hashchange',go);}
+</script>
+</body>
+</html>

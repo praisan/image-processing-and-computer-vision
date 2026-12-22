@@ -165,7 +165,18 @@ const LECTURES = [
       ['morph', '#lab-2-1', ['การดำเนินการเชิงสัณฐาน', 'Morphology'], ['กร่อน พองตัว เปิด และปิดบนตารางที่วาดเองได้', 'Erode, dilate, open, and close a grid you can draw on']],
       ['label', '#lab-3-1', ['องค์ประกอบเชื่อมต่อ', 'Connected components'], ['ติดป้ายกำกับสองรอบ เทียบแบบ 4 ทิศกับ 8 ทิศ', 'Two-pass labeling with 4- or 8-connectivity']]
     ] },
-  { n: 6, t: ['คุณลักษณะเฉพาะที่และการมองเห็นเชิงเรขาคณิต', 'Local Features & Geometric Vision'] },
+  { n: 6, t: ['คุณลักษณะเฉพาะที่และการมองเห็นเชิงเรขาคณิต', 'Local Features & Geometric Vision'],
+    page: 'lecture06', mainH: 412, key: 'ipcv-l06-v1', done: 6,
+    d: ['ตรวจหาจุดสำคัญ บรรยายลักษณะ และจับคู่ระหว่างภาพสองมุมมอง แล้วประมาณโฮโมกราฟีเพื่อต่อเป็นภาพพาโนรามา',
+      'Detect keypoints, describe them, and match them between two views. Then estimate a homography to build a panorama.'],
+    main: ['main', '#pipeline', ['จับคู่ผิด 54 จาก 84 คู่ เหตุใดจึงยังต่อภาพได้', '54 of 84 matches are wrong. Why does the panorama still work?'],
+      ['การทดสอบอัตราส่วนและ RANSAC คัดคู่ที่ผิดออกก่อนประมาณโฮโมกราฟี', 'The ratio test and RANSAC reject wrong matches before the homography is estimated.']],
+    labs: [
+      ['sift', '#lab-1-3', ['ตัวบรรยายลักษณะ SIFT', 'SIFT descriptor'], ['จากเกรเดียนต์ในหนึ่งเซลล์สู่ฮิสโทแกรม 8 ช่อง', 'From the gradients of one cell to an 8-bin histogram']],
+      ['ratio', '#lab-2-1', ['การทดสอบอัตราส่วน', 'Ratio test'], ['ปรับค่าขีดแบ่งเพื่อแยกคู่ที่ถูกออกจากคู่ที่ผิด', 'Set the threshold that separates correct from wrong matches']],
+      ['ransac', '#lab-3-3', ['RANSAC', 'RANSAC'], ['เทียบกับกำลังสองน้อยที่สุดเมื่อมีจุดผิดพลาด', 'Compare with least squares when outliers are present']],
+      ['lens', '#lab-4-2', ['การปรับเทียบกล้อง', 'Camera calibration'], ['การฉายจุดและความผิดเพี้ยนเชิงรัศมีของเลนส์', 'Point projection and radial lens distortion']]
+    ] },
   { n: 7, t: ['CNN สำหรับคอมพิวเตอร์วิทัศน์: สถาปัตยกรรม การเรียนรู้แบบถ่ายโอน และการอธิบายแบบจำลอง', 'CNNs for Vision: Architectures, Transfer Learning & Explainability'] },
   { n: 8, t: ['Vision Transformers (ViT) & Attention'] },
   { n: 9, t: ['Self-Supervised Learning & Vision Foundation Models'] },
@@ -200,7 +211,7 @@ function render() {
       <div><span class="tag">${title(l)}</span><h2>${L(l.t)}</h2>${en ? '' : `<p class="en mute" lang="en">${esc(l.t[1])}</p>`}
         <p class="d">${L(l.d)}</p>
         <div class="go"><a class="open" href="${url(l)}">${p ? L(['เรียนต่อ', 'Continue']) : L(['เริ่มเรียน', 'Start'])}</a>${p ? `<span class="prog"><i><b style="width:${p}%"></b></i>${L(['ศึกษาแล้ว', 'Completed'])} ${p}%</span>` : ''}</div></div>
-      <div class="art">${fig(l, l.main, 1100, 719)}</div>
+      <div class="art">${fig(l, l.main, 1100, l.mainH || 719)}</div>
       <ul class="labs">${l.labs.map(f => `<li>${fig(l, f, 640, 427)}</li>`).join('')}</ul>
     </article>`;
   }).join('');
