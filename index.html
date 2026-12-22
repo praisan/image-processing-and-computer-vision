@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="th" data-skin="bauhaus">
 <head>
+<!--
+  Theme design adapted from the style docs (STYLE.md) of Lemo-Opuscar by Lemomo (LemoLab), https://github.com/lemomo-ai/lemo-opuscar
+  Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab. Licensed under CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
+  (provided without warranties, see section 5 of the licence).
+  Changes: film styles turned into colours, type, borders and backgrounds for a web page. Non-commercial use only; not endorsed by LemoLab.
+-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>บทเรียนแบบโต้ตอบ · การประมวลผลภาพและคอมพิวเตอร์วิทัศน์</title>
@@ -17,7 +23,7 @@ var k=q.get('skin')||s.skin,l=q.get('lang')||s.lang;if(['bauhaus','holo','bluepr
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;family=Jost:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&amp;family=Noto+Sans+Thai:wght@400;500;600;700&amp;family=Noto+Serif+Thai:wght@500;700&amp;family=Rajdhani:wght@500;600;700&amp;family=Share+Tech+Mono&amp;family=Architects+Daughter&amp;family=B612:wght@400;700&amp;family=B612+Mono&amp;family=Overpass:wght@400;600;800&amp;family=Overpass+Mono:wght@400;600&amp;family=IM+Fell+English+SC&amp;family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&amp;display=swap">
 <style>
-/* theme variables: the same lines as in the lecture pages */
+/* theme variables: the same lines as in the lecture pages; adapted from Lemo-Opuscar (CC BY-NC 4.0), see the credit in the footer */
 :root{--paper:#F5E8E1;--card:#FBF5F1;--panel:#FFFFFF;--pro:#E9476B;--field:#3552E8;--pivot:#F6B12F;--sec:#94D3BF;--ink:#1F3340;--mute:#4D5E6B;--onfield:#FFFFFF;--onpivot:#1F3340;--ok:#0B7A57;--fh:"Jost","Noto Sans Thai",sans-serif;--fb:"Jost","Noto Sans Thai",sans-serif;--fm:"JetBrains Mono","Noto Sans Thai",monospace;color-scheme:light}
 :root[data-skin=holo]{--paper:#04090F;--card:#07131D;--panel:#050E16;--pro:#FF9F43;--field:#5FD4FF;--pivot:#E8FBFF;--sec:#12506B;--ink:#CDEFFF;--mute:#86AFC4;--onfield:#04090F;--onpivot:#04090F;--ok:#5FD4FF;--fh:"Rajdhani","Noto Sans Thai",sans-serif;--fb:"Rajdhani","Noto Sans Thai",sans-serif;--fm:"Share Tech Mono","Noto Sans Thai",monospace;color-scheme:dark}
 :root[data-skin=blueprint]{--paper:#1E4387;--card:#234C96;--panel:#1A3C78;--pro:#FF6B5E;--field:#E7F0F9;--pivot:#8FD3FF;--sec:#4C79C2;--ink:#E7F0F9;--mute:#B4CBEA;--onfield:#1E4387;--onpivot:#12295A;--ok:#BFF0C8;--fh:"Architects Daughter","Noto Sans Thai",sans-serif;--fb:"B612","Noto Sans Thai",sans-serif;--fm:"B612 Mono","Noto Sans Thai",monospace;color-scheme:dark}
@@ -128,7 +134,8 @@ footer{border-top:2px solid var(--ink);padding:24px 0 44px;font-size:15px;color:
     </div>
   </section>
 </main>
-<footer><div class="wrap" data-en="Asst. Prof. Dr. Praisan Padungweang · College of Computing, Khon Kaen University">ผศ.ดร.ไพรสันต์ ผดุงเวียง · วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น</div></footer>
+<footer><div class="wrap" data-en="Asst. Prof. Dr. Praisan Padungweang · College of Computing, Khon Kaen University">ผศ.ดร.ไพรสันต์ ผดุงเวียง · วิทยาลัยการคอมพิวเตอร์ มหาวิทยาลัยขอนแก่น</div>
+<div class="wrap" style="margin-top:8px" data-en="The five themes are adapted from the style docs of <a href=&quot;https://github.com/lemomo-ai/lemo-opuscar&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>Lemo-Opuscar by Lemomo (LemoLab)</a>, licensed under <a href=&quot;https://creativecommons.org/licenses/by-nc/4.0/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>CC BY-NC 4.0</a>; changed from film styles to a web interface. Non-commercial use only for this part. <a href=&quot;https://github.com/praisan/image-processing-and-computer-vision/blob/main/NOTICE.md&quot;>Licence details</a>">ธีมทั้งห้าดัดแปลงจากเอกสารสไตล์ของ <a href="https://github.com/lemomo-ai/lemo-opuscar" target="_blank" rel="noopener">Lemo-Opuscar by Lemomo (LemoLab)</a> สัญญาอนุญาต <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> โดยปรับจากงานภาพยนตร์เป็นหน้าเว็บ ห้ามนำส่วนนี้ไปใช้เชิงพาณิชย์ <a href="https://github.com/praisan/image-processing-and-computer-vision/blob/main/NOTICE.md">รายละเอียดสัญญาอนุญาต</a></div></footer>
 
 <script>
 'use strict';
